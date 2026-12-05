@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 35;
+  var VER = 36;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -75,7 +75,7 @@
     '/* кнопки */',
     '#fdc .btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;height:44px;padding:0 22px;border-radius:16px;font-weight:600;font-size:14px;letter-spacing:-.01em;transition:transform .2s var(--e),background .25s,box-shadow .25s,opacity .2s,color .2s;white-space:nowrap}',
     '#fdc .btn:active{transform:scale(.96)}',
-    '#fdc .btn.pri{background:var(--inv);color:var(--invt)}#fdc .btn.pri:hover{background:#000}',
+    '#fdc .btn.pri{background:var(--inv);color:var(--invt)}#fdc .btn.pri:hover{background:var(--inv);opacity:.86}',
     '#fdc .btn.sec{background:var(--card);color:var(--ink)}#fdc .btn.sec:hover{background:var(--card2)}',
     '#fdc .btn.gh{color:var(--mut);padding:0 12px}#fdc .btn.gh:hover{color:var(--ink);background:var(--card)}',
     '#fdc .btn.dang{color:var(--bad)}#fdc .btn.dang:hover{background:var(--badb)}',
@@ -176,7 +176,7 @@
     '#fdc .tile.big{background:var(--inv);color:var(--invt)}',
     '#fdc .tile.big small,#fdc .tile.big em{color:rgba(243,243,239,.6)}',
     '#fdc .tile em.roi{margin-top:2px;font-weight:650}#fdc .tile.big em.roi{color:rgba(243,243,239,.92)}#fdc .tile em.roi[hidden]{display:none}',
-    '#fdc button.tile.big:hover{background:#000}',
+    '#fdc button.tile.big:hover{opacity:.86}',
     '#fdc .tile.big b{font-size:32px}',
     '#fdc .tile.big.pos{background:#33521C}#fdc button.tile.big.pos:hover{background:#2A4616}',
     '#fdc .tile.big.neg{background:#8F2715}#fdc button.tile.big.neg:hover{background:#7D2010}',
@@ -222,8 +222,8 @@
     '#fdc .mb i.neg{background:var(--bad)}',
     '#fdc .ul{font-size:12px;color:var(--warn);font-weight:600}',
     '/* описание */',
-    '#fdc .hbtn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:15px;font-weight:600;font-size:14px;background:var(--inv);color:var(--invt);transition:transform .2s var(--e),background .25s;white-space:nowrap}',
-    '#fdc .hbtn:hover{background:#000}#fdc .hbtn:active{transform:scale(.95)}',
+    '#fdc .hbtn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:15px;font-weight:600;font-size:14px;background:var(--inv);color:var(--invt);transition:transform .2s var(--e),background .25s,opacity .2s;white-space:nowrap}',
+    '#fdc .hbtn:hover{opacity:.86}#fdc .hbtn:active{transform:scale(.95)}',
     '#fdc .hbtn .vd{width:7px;height:7px;border-radius:50%;background:var(--mut2)}#fdc .hbtn .vd.ok{background:#9DBB5A}#fdc .hbtn .vd.care{background:#E2B44B}#fdc .hbtn .vd.bad{background:#EF6B53}',
     '#fdc .sh.wide{max-width:940px}',
     '#fdc .vdb{border-radius:22px;padding:18px 20px;background:var(--card);display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.5;animation:fdc-up .5s var(--e) both}',
@@ -2028,7 +2028,7 @@
 
   /* ───────── каркас ───────── */
   function shell() {
-    S.root.innerHTML = '<div class="top"><div class="w"><a class="brand" href="#" data-home aria-label="Контракты ФД"><span class="mk" aria-hidden="true">ФД</span><span class="bs">ФРУДОМ</span><span class="bt2">Контракты</span></a><div class="sp"></div>' +
+    S.root.innerHTML = '<div class="top"><div class="w"><a class="brand" href="#" data-home aria-label="Контракты ФД"><span class="bs">ФРУДОМ</span><span class="bt2">Контракты</span></a><div class="sp"></div>' +
       '<button class="thm" data-thm role="switch" aria-label="Тёмная тема" title="Тёмная тема"><i>' + IC_SUN + '</i></button><button class="pst" data-pst aria-label="Цены и связь с таблицей"><svg class="pic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.34 9.5 4.75 4.75 0 0 0 6.75 19Z"/></svg><i class="dot"></i><span></span></button></div>' +
       '<div class="w navr"><a href="#" data-nav="">Расчёты</a><a href="#win" data-nav="win">Победители <b data-wn></b></a><a href="#history" data-nav="history">История <b data-hn></b></a></div></div>' +
       '<div id="fdc-main"></div>' +
