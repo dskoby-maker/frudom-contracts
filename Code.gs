@@ -9,7 +9,7 @@
  * Все ключи и пароль лежат в листе «Настройки» этой таблицы — в коде их нет.
  * Обновлять код можно целиком: настройки и контракты при этом не теряются.
  */
-const CODE_VER = 9;
+const CODE_VER = 10;
 
 const SH_SET = 'Настройки';
 const SH_CON = 'Контракты';
@@ -1101,6 +1101,13 @@ function api_(p) {
       case 'cdel': return calcDel_(p.id);
       case 'inbox': return inbox_();
       case 'inboxDone': return inboxDone_(p.id, p.ok, p.err);
+      case 'wlist': return wList_();
+      case 'wadd': return wAdd_(p.row);
+      case 'wset': return wSet_(p.id, p.patch || {});
+      case 'wdel': return wDel_(p.id);
+      case 'wtodo': return wTodo_(p);
+      case 'wping': return wPing_(p);
+      case 'wput': return wPut_(p);
       default: return { ok: false, err: 'Неизвестная команда' };
     }
   } catch (e) { return { ok: false, err: String(e.message || e) }; }
@@ -1339,3 +1346,253 @@ function rub_(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,
 function dRu_(s) { const m = String(s).match(/(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?/); return m ? m[3] + '.' + m[2] + '.' + m[1] + (m[4] ? ' ' + m[4] : '') : String(s); }
 function isoDate_(s) { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null; }
 function ruDate_(s) { const m = String(s || '').match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : null; }
+
+/* ───────────────────────── победители: субпоставки наших позиций ─────────────────────────
+ * (v10, 05.12.2026) Закупки, где наши позиции (овощи, фрукты, зелень) — небольшая часть, страница заносит в лист «Победители».
+ * Офисный компьютер в России (программа office/check-tenders.ps1) раз в час спрашивает, какие страницы ЕИС скачать (wtodo),
+ * скачивает их и присылает сюда (wput). Разбор страниц — здесь: победитель, ИНН, цена контракта, контакты, цены по позициям.
+ * Каждая скачанная страница сохраняется в папку Диска «Контракты ФД — страницы ЕИС» — по ней можно поправить разбор. */
+const SH_WIN = 'Победители';
+const W_COLS = [
+  ['id', 'Номер закупки'], ['title', 'Название'], ['customer', 'Заказчик'], ['nmck', 'НМЦК'], ['ourSum', 'Наши позиции, ₽'],
+  ['share', 'Доля наших, %'], ['resDate', 'Итоги'], ['stage', 'Шаг'], ['checked', 'Проверено'], ['winner', 'Победитель'],
+  ['inn', 'ИНН'], ['price', 'Цена контракта'], ['cut', 'Снижение, %'], ['phone', 'Телефон'], ['email', 'Почта'],
+  ['reestr', 'Реестровый № контракта'], ['my', 'Наша работа'], ['note', 'Заметка'], ['added', 'Добавлен'],
+  ['sum', 'Закупка (не менять)'], ['res', 'Итоги (не менять)']
+];
+const W_EIS = 'https://zakupki.gov.ru';
+const W_PAGES = 'Контракты ФД — страницы ЕИС';
+const W_RECHECK = 3 * 3600e3, W_GIVEUP = 60 * 864e5;
+
+function wSheet_() {
+  const ss = ss_(); let sh = ss.getSheetByName(SH_WIN);
+  if (!sh) {
+    sh = ss.insertSheet(SH_WIN);
+    sh.getRange(1, 1, 1, W_COLS.length).setValues([W_COLS.map(function (c) { return c[1]; })]).setFontWeight('bold');
+    sh.setFrozenRows(1); sh.setColumnWidth(2, 320); sh.setColumnWidth(10, 260);
+  }
+  return sh;
+}
+function wRows_(sh) {
+  const n = sh.getLastRow(); if (n < 2) return [];
+  return sh.getRange(2, 1, n - 1, W_COLS.length).getDisplayValues().map(function (r, i) {
+    const o = { _r: i + 2 }; W_COLS.forEach(function (c, j) { o[c[0]] = String(r[j]); });
+    try { o.sum = o.sum ? JSON.parse(o.sum) : {}; } catch (e) { o.sum = {}; }
+    try { o.res = o.res ? JSON.parse(o.res) : {}; } catch (e) { o.res = {}; }
+    return o;
+  }).filter(function (o) { return o.id; });
+}
+function wWrite_(sh, o) {
+  const row = W_COLS.map(function (c) {
+    const v = o[c[0]];
+    if (c[0] === 'sum' || c[0] === 'res') return JSON.stringify(v || {}).slice(0, 49000);
+    return v === null || v === undefined ? '' : String(v).slice(0, 2000);
+  });
+  sh.getRange(o._r || sh.getLastRow() + 1, 1, 1, W_COLS.length).setNumberFormat('@').setValues([row]);
+}
+function wLock_(fn) { const l = LockService.getScriptLock(); l.waitLock(20000); try { return fn(); } finally { l.releaseLock(); } }
+function wPub_(o) { const x = {}; Object.keys(o).forEach(function (k) { if (k !== '_r') x[k] = o[k]; }); return x; }
+
+function wList_() {
+  const p = PropertiesService.getScriptProperties();
+  return { ok: true, ver: CODE_VER, rows: wRows_(wSheet_()).map(wPub_), office: p.getProperty('OFFICE_SEEN') || '', officeErr: p.getProperty('OFFICE_ERR') || '' };
+}
+/* страница прислала закупку (или обновила её позиции); найденные итоги не трогаем */
+function wAdd_(r) {
+  if (!r || !r.id) return { ok: false, err: 'Нет номера закупки' };
+  return wLock_(function () {
+    const sh = wSheet_(), old = wRows_(sh).filter(function (x) { return x.id === String(r.id); })[0];
+    const o = old || { id: String(r.id).slice(0, 60), added: now_(), stage: 'ждём итоги', res: {}, my: '' };
+    ['title', 'customer', 'nmck', 'ourSum', 'share', 'resDate'].forEach(function (k) { if (r[k] !== undefined && r[k] !== null) o[k] = r[k]; });
+    if (r.sum && typeof r.sum === 'object') o.sum = r.sum;
+    if (o.res.st === 'stop' && r.again) { o.res.st = ''; o.stage = 'ждём итоги'; }
+    wWrite_(sh, o);
+    return { ok: true, row: wPub_(o) };
+  });
+}
+/* правки со страницы: «Наша работа», заметка, победитель вручную */
+function wSet_(id, patch) {
+  return wLock_(function () {
+    const sh = wSheet_(), o = wRows_(sh).filter(function (x) { return x.id === String(id); })[0];
+    if (!o) return { ok: false, err: 'Закупки нет в листе «Победители»' };
+    ['my', 'note', 'winner', 'inn', 'price', 'cut', 'phone', 'email'].forEach(function (k) { if (patch && patch[k] !== undefined) o[k] = String(patch[k]).slice(0, 2000); });
+    if (patch && patch.recheck) { o.res = { type: o.res.type || '' }; o.stage = 'ждём итоги'; o.checked = ''; }
+    if (patch && (patch.winner !== undefined || patch.price !== undefined)) o.res.manual = 1;
+    wWrite_(sh, o);
+    return { ok: true, row: wPub_(o) };
+  });
+}
+function wDel_(id) {
+  return wLock_(function () {
+    const sh = wSheet_(), o = wRows_(sh).filter(function (x) { return x.id === String(id); })[0];
+    if (o) sh.deleteRow(o._r);
+    return { ok: true };
+  });
+}
+
+/* когда смотреть итоги: дата итогов (или подача заявок + 5 дней) */
+function wDue_(o) {
+  const d = ruDate_(o.resDate) || isoDate_(o.resDate);
+  if (d) return d.getTime() + 12 * 3600e3;
+  const dl = isoDate_(o.sum && o.sum.deadline);
+  return dl ? dl.getTime() + 5 * 864e5 : 0;
+}
+function wJobs_(o) {
+  const id = o.id, r = o.res, j = [];
+  if (!r.reestr) j.push({ id: id, kind: 'csearch', url: W_EIS + '/epz/contract/search/results.html?searchString=' + id + '&morphology=on&fz44=on&sortBy=UPDATE_DATE&pageNumber=1&sortDirection=false&recordsPerPage=_10' });
+  if (!r.reestr && !r.proto) {
+    if (!r.type) j.push({ id: id, kind: 'nsearch', url: W_EIS + '/epz/order/extendedsearch/results.html?searchString=' + id + '&morphology=on&fz44=on&pageNumber=1&recordsPerPage=_10' });
+    else j.push({ id: id, kind: 'proto', url: W_EIS + '/epz/order/notice/' + r.type + '/view/supplier-results.html?regNumber=' + id });
+  }
+  if (r.reestr && !r.contract) j.push({ id: id, kind: 'card', url: W_EIS + '/epz/contract/contractCard/common-info.html?reestrNumber=' + r.reestr });
+  if (r.reestr && !r.prices && (r.itemsTry || 0) < 3) j.push({ id: id, kind: 'items', url: W_EIS + '/epz/contract/contractCard/payment-info-and-target-of-order.html?reestrNumber=' + r.reestr });
+  return j;
+}
+/* офисный компьютер: что скачать сейчас */
+/* офисный компьютер на связи; err — что не получилось в последний раз (пусто — всё хорошо) */
+function wPing_(p) {
+  const pr = PropertiesService.getScriptProperties();
+  pr.setProperty('OFFICE_SEEN', now_());
+  if (p && p.err) pr.setProperty('OFFICE_ERR', String(p.err).slice(0, 300) + ' (' + dRu_(now_()) + ')'); else pr.deleteProperty('OFFICE_ERR');
+  return { ok: true, ver: CODE_VER, n: wRows_(wSheet_()).length };
+}
+function wTodo_() {
+  PropertiesService.getScriptProperties().setProperty('OFFICE_SEEN', now_());
+  return wLock_(function () {
+    const sh = wSheet_(), now = Date.now(), jobs = [];
+    wRows_(sh).forEach(function (o) {
+      if (jobs.length >= 15 || o.res.st === 'done' || o.res.st === 'stop' || o.res.manual && o.res.st === 'done') return;
+      const due = wDue_(o);
+      if (!due || now < due) { if (o.stage !== 'ждём итоги') { o.stage = 'ждём итоги'; wWrite_(sh, o); } return; }
+      if (now - due > W_GIVEUP) { o.res.st = 'stop'; o.stage = 'не нашли за 60 дней'; wWrite_(sh, o); return; }
+      const last = ts_(o.checked);
+      if (!o.res.more && last && now - last < W_RECHECK) return;
+      const j = wJobs_(o); if (!j.length) { o.res.st = 'done'; o.stage = 'готово'; wWrite_(sh, o); return; }
+      o.res.more = 0; o.checked = now_().replace('T', ' ');
+      if (o.stage === 'ждём итоги') o.stage = 'ищем итоги';
+      wWrite_(sh, o);
+      j.forEach(function (x) { if (jobs.length < 15) jobs.push(x); });
+    });
+    return { ok: true, jobs: jobs };
+  });
+}
+
+/* офисный компьютер прислал страницу ЕИС */
+function wPut_(p) {
+  const id = String(p.id || ''), kind = String(p.kind || ''), html = String(p.html || '');
+  let saved = '';
+  try { saved = wSavePage_(id + '-' + kind + '.html', html, p.url); } catch (e) { /* не страшно */ }
+  return wLock_(function () {
+    const sh = wSheet_(), o = wRows_(sh).filter(function (x) { return x.id === id; })[0];
+    if (!o) return { ok: false, err: 'Нет такой закупки' };
+    const r = o.res, t = wText_(html), log = [];
+    if (p.status && p.status !== 200) log.push(kind + ': ЕИС ответил ' + p.status);
+    else if (/Доступ ограничен|Access denied|captcha|Слишком много запросов|Too Many Requests/i.test(t) && t.length < 4000) log.push(kind + ': ЕИС не пустил (защита от роботов)');
+    else if (kind === 'csearch') {
+      const m = {}; (html.match(/reestrNumber=(\d{10,25})/g) || []).forEach(function (s) { m[s.split('=')[1]] = 1; });
+      const ks = Object.keys(m);
+      if (ks.length) { r.reestr = ks[0]; r.reestrAll = ks.slice(0, 10); o.reestr = ks[0]; r.more = 1; log.push('найден контракт ' + ks[0]); }
+    } else if (kind === 'nsearch') {
+      const re = new RegExp('/epz/order/notice/([a-z0-9]+)/view/common-info\\.html\\?regNumber=' + id), m = html.match(re);
+      if (m) { r.type = m[1]; r.more = 1; }
+      const st = t.match(/(Подача заявок|Работа комиссии|Определение поставщика завершено|Определение поставщика отменено|Закупка отменена|Определение поставщика приостановлено)/i);
+      if (st) { r.status = st[1]; if (/отмен/i.test(st[1])) { r.st = 'stop'; o.stage = 'закупка отменена'; } }
+      if (!m) log.push('не нашёл закупку в поиске ЕИС');
+    } else if (kind === 'proto') {
+      const w = wWinnerProto_(t);
+      if (w) { r.proto = w; if (!o.res.manual) { o.winner = w.name || o.winner; o.inn = w.inn || o.inn; if (w.price) o.price = w.price; } log.push('победитель по протоколу'); }
+      else if (/не состоял|признан[а-я ]+несостоявш/i.test(t)) { r.failed = 1; log.push('закупка не состоялась'); }
+      else log.push('протокол итогов ещё не опубликован или не разобран');
+    } else if (kind === 'card') {
+      const c = wContract_(t);
+      if (c && (c.inn || c.name)) {
+        r.contract = c;
+        if (!o.res.manual) { o.winner = c.name || o.winner; o.inn = c.inn || o.inn; if (c.price) o.price = c.price; if (c.phone) o.phone = c.phone; if (c.email) o.email = c.email; }
+        log.push('карточка контракта прочитана');
+      } else log.push('карточка контракта не разобрана');
+    } else if (kind === 'items') {
+      r.itemsTry = (r.itemsTry || 0) + 1;
+      const k = numOr_(o.price) && numOr_(o.nmck) ? numOr_(o.price) / numOr_(o.nmck) : 1;
+      const pr = wItems_(html, (o.sum && o.sum.items) || [], k);
+      if (Object.keys(pr).length) { r.prices = pr; log.push('цены по позициям: ' + Object.keys(pr).length); }
+      else log.push('цены по позициям не нашёл');
+    }
+    if (numOr_(o.price) && numOr_(o.nmck)) o.cut = String(r2_((1 - numOr_(o.price) / numOr_(o.nmck)) * 100));
+    o.stage = r.contract ? (r.prices || (r.itemsTry || 0) >= 3 ? 'готово' : 'контракт найден') : r.proto ? 'есть победитель, ждём контракт' : r.failed ? 'не состоялась' : (o.res.st === 'stop' ? o.stage : 'ищем итоги');
+    if (r.contract && (r.prices || (r.itemsTry || 0) >= 3)) r.st = 'done';
+    r.log = (log.map(function (s) { return dRu_(now_()) + ' ' + s; }).concat(r.log || [])).slice(0, 12);
+    if (saved) r.page = saved;
+    o.checked = now_().replace('T', ' ');
+    wWrite_(sh, o);
+    return { ok: true, stage: o.stage, msg: log.join('; ') };
+  });
+}
+
+/* HTML → текст: ячейки через « | », строки и блоки — с новой строки */
+function wText_(html) {
+  return String(html || '').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/gi, ' ')
+    .replace(/<\/(td|th)>/gi, ' | ').replace(/<(br|\/p|\/div|\/tr|\/li|\/h\d|\/section)[^>]*>/gi, '\n').replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;|&#160;/g, ' ').replace(/&quot;/g, '"').replace(/&laquo;/g, '«').replace(/&raquo;/g, '»').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, function (m, c) { return String.fromCharCode(Number(c)); })
+    .replace(/[ \t ]+/g, ' ').replace(/ *\n[ \n|]*/g, '\n').trim();
+}
+const W_ORG = /(ОБЩЕСТВО С ОГРАНИЧЕННОЙ|ООО\b|ООО\s*[«"]|АКЦИОНЕРНОЕ ОБЩЕСТВО|\b[ПЗО]?АО\b|ИНДИВИДУАЛЬНЫЙ ПРЕДПРИНИМАТЕЛЬ|\bИП\b|КООПЕРАТИВ|ТОВАРИЩЕСТВО|УНИТАРНОЕ ПРЕДПРИЯТИЕ|[ГМ]УП\b|УЧРЕЖДЕНИЕ)/i;
+function wMoney_(s) { const m = String(s || '').match(/(\d{1,3}(?:[\s ]\d{3})+|\d+)(?:[.,](\d{1,2}))?/); return m ? Number(m[1].replace(/\s/g, '') + (m[2] ? '.' + m[2] : '')) : null; }
+function wOrgNear_(t, at) {
+  const a = t.slice(Math.max(0, at - 700), at).split('\n').reverse();
+  for (let i = 0; i < a.length; i++) { const l = a[i].replace(/\|/g, ' ').trim(); if (W_ORG.test(l) && l.length < 300) return l.replace(/\s*ИНН.*$/i, '').trim(); }
+  const b = t.slice(at, at + 400).split('\n');
+  for (let i = 0; i < b.length; i++) { const l = b[i].replace(/\|/g, ' ').trim(); if (W_ORG.test(l) && l.length < 300) return l.replace(/\s*ИНН.*$/i, '').trim(); }
+  return '';
+}
+function wContacts_(s) {
+  const ph = s.match(/(?:\+7|\b8|\b7)[\s(\-]*\d{3}[\s)\-]*\d{3}[\s\-]*\d{2}[\s\-]*\d{2}\b/), em = s.match(/[\w.+\-]+@[\w\-]+\.[\w.\-]+/);
+  return { phone: ph ? ph[0].trim() : '', email: em ? em[0] : '' };
+}
+/* протокол итогов: участник, с которым заключается контракт */
+function wWinnerProto_(t) {
+  const an = t.search(/(Победител|с которым (планируется )?заключ|Порядковый номер\s*\|?\s*1\b|присвоен(о)? (первый|1)[ -]?(й )?номер)/i);
+  if (an < 0) return null;
+  const part = t.slice(an, an + 3000), im = part.match(/ИНН[:\s]*(\d{12}|\d{10})/);
+  const at = im ? an + part.indexOf(im[0]) : an;
+  const name = wOrgNear_(t, at); if (!name && !im) return null;
+  const pm = part.match(/(?:Предложени[ея] (?:о )?цен[еы]|Цена контракта|Предложенная цена)[^\d]{0,60}(\d[\d\s ]*[.,]\d{2})/i);
+  return { name: name, inn: im ? im[1] : '', price: pm ? String(wMoney_(pm[1])) : '' };
+}
+/* карточка контракта: цена, дата, поставщик и его контакты */
+function wContract_(t) {
+  const pm = t.match(/Цена контракта[^\d]{0,80}(\d[\d\s ]*[.,]\d{2})/i), dm = t.match(/Дата заключения контракта[^\d]{0,40}(\d{2}\.\d{2}\.\d{4})/i);
+  let s = t.search(/Информация о поставщик/i); if (s < 0) s = t.search(/Поставщик/i);
+  if (s < 0) return pm ? { price: String(wMoney_(pm[1])) } : null;
+  const end = t.slice(s + 30).search(/\n(Информация об? (объект|заказчик|исполнен|обеспечен)|Объекты закупки|Документы)/i);
+  const sl = t.slice(s, end > 0 ? s + 30 + end : s + 4000), im = sl.match(/ИНН[:\s]*(\d{12}|\d{10})/);
+  const name = im ? wOrgNear_(t, s + sl.indexOf(im[0])) : wOrgNear_(t, s + 60), c = wContacts_(sl);
+  const ad = sl.match(/\d{6},[^|\n]{10,200}/);
+  return { name: name, inn: im ? im[1] : '', price: pm ? String(wMoney_(pm[1])) : '', date: dm ? dm[1] : '', phone: c.phone, email: c.email, addr: ad ? ad[0].trim() : '' };
+}
+/* объекты закупки контракта: цена за единицу по нашим позициям */
+function wItems_(html, items, k) {
+  const out = {}, rows = (String(html).match(/<tr[\s\S]*?<\/tr>/gi) || []).map(function (r) { return wText_(r).toLowerCase().replace(/ё/g, 'е'); });
+  items.forEach(function (it) {
+    const w = String(it.name || '').toLowerCase().replace(/ё/g, 'е').match(/[а-я]{4,}/g); if (!w) return;
+    const stem = w[0].slice(0, Math.max(4, w[0].length - 2)), want = (numOr_(it.price) || 0) * k;
+    let best = null;
+    rows.forEach(function (r) {
+      if (r.indexOf(stem) < 0) return;
+      (r.match(/\d[\d\s ]*[.,]\d{2}\b/g) || []).forEach(function (s) {
+        const v = wMoney_(s); if (!v || !want) return;
+        const d = Math.abs(v - want) / want;
+        if (d < 0.35 && (!best || d < best.d)) best = { v: v, d: d };
+      });
+    });
+    if (best) out[it.name] = best.v;
+  });
+  return out;
+}
+/* копия скачанной страницы на Диске — чтобы можно было поправить разбор */
+function wSavePage_(name, html, url) {
+  if (!html) return '';
+  const it = DriveApp.getFoldersByName(W_PAGES), fo = it.hasNext() ? it.next() : DriveApp.createFolder(W_PAGES);
+  const old = fo.getFilesByName(name); while (old.hasNext()) old.next().setTrashed(true);
+  const f = fo.createFile(Utilities.newBlob('<!-- ' + String(url || '').replace(/--/g, '') + ' -->\n' + html, 'text/html', name));
+  return f.getUrl();
+}
