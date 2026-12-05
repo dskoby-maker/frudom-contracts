@@ -93,14 +93,15 @@ if ($Setup) {
     else { Write-Host ('[!] Таблица: ' + $r.err) -ForegroundColor Red }
   } catch { Write-Host ('[!] Таблица не ответила: ' + $_.Exception.Message) -ForegroundColor Red }
   try {
-    $t = Get-Eis 'https://zakupki.gov.ru/epz/main/public/home.html'
-    if ($t.code -eq 200 -and $t.html.Length -gt 2000) { Write-Host '[OK] Сайт госзакупок открывается.' -ForegroundColor Green }
-    else { Write-Host ('[!] Сайт госзакупок ответил кодом ' + $t.code) -ForegroundColor Yellow }
+    $t = Get-Eis 'https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=%D0%BE%D0%B2%D0%BE%D1%89%D0%B8&fz44=on'
+    $title = ''
+    if ($t.html -match '(?is)<title[^>]*>(.*?)</title>') { $title = ($Matches[1] -replace '\s+', ' ').Trim() }
+    try { Set-Content -Path (Join-Path $Dir 'eis-test.html') -Value $t.html -Encoding UTF8 } catch {}
+    if ($t.code -eq 200 -and $t.html.Length -gt 2000) { Write-Host ('[OK] Сайт госзакупок открывается (' + $title + ').') -ForegroundColor Green }
+    else { Write-Host ('[!] Сайт госзакупок ответил кодом ' + $t.code + ', страница короткая: ' + $t.html.Length + ' знаков, заголовок «' + $title + '». Пришлите Claude этот экран.') -ForegroundColor Yellow }
   } catch { Write-Host ('[!] Сайт госзакупок: ' + (Why $_)) -ForegroundColor Red }
   Write-Host ''
-  Write-Host 'Готово. Компьютер будет проверять итоги сам раз в час. Журнал — файл log.txt в этой папке.'
-  Read-Host 'Нажмите Enter, чтобы закрыть'
-  exit
+  Write-Host 'Пробный запуск — проверяю закупки прямо сейчас...' -ForegroundColor Cyan
 }
 
 # ───── обычный запуск (раз в час) ─────
@@ -131,3 +132,8 @@ try {
 } catch { $lastErr = Why $_; Log ('Ошибка: ' + $lastErr) }
 try { [void](Api @{ a = 'wping'; err = $lastErr }) } catch {}
 if ($done) { Log ('Скачано страниц: ' + $done) }
+if ($Setup) {
+  Write-Host ''
+  Write-Host 'Готово. Компьютер будет проверять итоги сам раз в час. Журнал — файл log.txt в этой папке.'
+  Read-Host 'Нажмите Enter, чтобы закрыть'
+}
