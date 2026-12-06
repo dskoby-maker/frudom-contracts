@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 41;
+  var VER = 42;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -458,6 +458,7 @@
     '#fdc .mkn{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 6px}#fdc .mkn small{display:block;font-size:11.5px;color:var(--mut)}#fdc .mkn b{font-size:14px;font-weight:600}#fdc .mkn em,#fdc .mkt em{font-style:normal;font-weight:500;color:var(--mut);font-size:12px}',
     '#fdc .mkcn{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#fdc .mkcn a{padding:5px 10px;border-radius:9px;background:var(--bg);color:var(--ink);font-size:13px;text-decoration:none}#fdc .mkcn a:hover{text-decoration:underline}#fdc .mkcn.big a{font-size:14.5px;padding:8px 12px}',
     '#fdc tr.mko td{background:rgba(110,140,60,.12)}',
+    '#fdc .mkit .mkq{display:none}#fdc .mkit td.w b{font-weight:650}@media(max-width:600px){#fdc .mkit .q,#fdc .mkit .sm{display:none}#fdc .mkit .mkq{display:block;color:var(--mut);font-size:12px}#fdc .mkit th{font-size:11.5px;line-height:1.2}}',
     '#fdc .mkpw{margin:8px 0 6px}#fdc .mkpt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:6px}#fdc .mkpt>b{font-size:13.5px;font-weight:650;margin-right:2px}',
     '#fdc .mkpc{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink2);white-space:nowrap}#fdc .mkpc u,#fdc .mkpr u{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;text-decoration:none}#fdc .mkpc.our{font-weight:650;color:var(--ink)}',
     '#fdc .mkpb{display:flex;height:6px;border-radius:4px;overflow:hidden;gap:1px;background:var(--bg)}#fdc .mkpb i{display:block;min-width:2px}#fdc .mkpb.big{height:12px;border-radius:6px;margin:8px 0 12px}',
@@ -3162,11 +3163,11 @@
   function mkItems(t) {
     var k = mkK(t), its = t.items || [];
     if (!its.length) return '<p class="mut sm">Состав закупки не указан на площадке (часто у закупок по 223-ФЗ с ценами за единицу).</p>';
-    return '<div class="kpw"><table class="kpt wdt"><thead><tr><th>Позиция</th><th class="n">Кол-во</th><th class="n">НМЦК за ед.</th><th class="n hm">У победителя</th><th class="n">Сумма</th></tr></thead><tbody>' +
-      its.map(function (x) { var p = num(x[3]), sm = num(x[4]) || (num(x[1]) || 0) * (p || 0); return '<tr class="' + (x[5] ? 'mko' : '') + '"><td>' + esc(x[0]) + (x[5] && OUR_G[x[5]] ? '<small class="wgr">' + esc(OUR_G[x[5]]) + '</small>' : '') + '</td><td class="n">' + (x[1] !== null ? qty(x[1]) + ' ' + esc(x[2] || '') : '') + '</td><td class="n">' + (p !== null ? rubk(p) : '') + '</td><td class="n hm">' + (p !== null && k ? rubk(Math.round(p * k * 100) / 100) : '') + '</td><td class="n">' + rub(sm) + '</td></tr>'; }).join('') +
+    return '<div class="kpw"><table class="kpt wdt mkit"><thead><tr><th>Позиция</th><th class="n q">Кол-во</th><th class="n">Начальная цена за ед.</th><th class="n w">' + (k ? 'После снижения −' + fnum((1 - k) * 100, 1) + '%' : 'У победителя') + '</th><th class="n sm">Сумма</th></tr></thead><tbody>' +
+      its.map(function (x) { var p = num(x[3]), sm = num(x[4]) || (num(x[1]) || 0) * (p || 0), qq = x[1] !== null ? qty(x[1]) + ' ' + esc(x[2] || '') : ''; return '<tr class="' + (x[5] ? 'mko' : '') + '"><td>' + esc(x[0]) + (qq ? '<small class="mkq">' + qq + '</small>' : '') + (x[5] && OUR_G[x[5]] ? '<small class="wgr">' + esc(OUR_G[x[5]]) + '</small>' : '') + '</td><td class="n q">' + qq + '</td><td class="n">' + (p !== null ? rubk(p) : '') + '</td><td class="n w"><b>' + (p !== null && k ? rubk(Math.round(p * k * 100) / 100) : '—') + '</b></td><td class="n sm">' + rub(sm) + '</td></tr>'; }).join('') +
       '</tbody></table></div>' + (t.nItems > its.length ? '<p class="mut sm">Показаны первые ' + its.length + ' из ' + t.nItems + ' позиций.</p>' : '') +
       (t.noSum ? '<p class="mut sm">У позиций нет цен на площадке (так бывает по 223-ФЗ). Доля наших — по числу позиций, примерно.</p>' : '') +
-      '<p class="mut sm">Зелёным — наши позиции. «У победителя» — цена после снижения (НМЦК × ' + (k ? fnum(k, 3) : '—') + '): точных цен по позициям контракта на площадке нет.</p>';
+      '<p class="mut sm">Зелёным — наши позиции. «Начальная цена» — из извещения (НМЦК), до торгов. «После снижения» — та же цена, уменьшенная на процент, с которым победитель забрал контракт (' + (k ? '× ' + fnum(k, 3) : 'нет цены контракта') + '). По 44-ФЗ после аукциона цены позиций в контракте обычно снижают так же пропорционально, но точные цены — только в самом контракте (ЕИС).</p>';
   }
   function mkTn(id, back) {
     var t = S.mk && S.mk.t[id]; if (!t) return;
