@@ -9,7 +9,7 @@
  * Все ключи и пароль лежат в листе «Настройки» этой таблицы — в коде их нет.
  * Обновлять код можно целиком: настройки и контракты при этом не теряются.
  */
-const CODE_VER = 10;
+const CODE_VER = 11;
 
 const SH_SET = 'Настройки';
 const SH_CON = 'Контракты';
@@ -538,7 +538,28 @@ function import_(card) {
 function prices_() {
   let vend = [], err = '';
   try { vend = loadVend_(); } catch (e) { err = String(e.message || e); }
-  return { ok: true, items: loadCostsSafe_(), vend: vend, vendErr: err, at: now_() };
+  let our = [];
+  try { our = loadOur_(); } catch (e) { our = []; }
+  return { ok: true, items: loadCostsSafe_(), vend: vend, vendErr: err, our: our, at: now_() };
+}
+
+/* (v11, 06.12.2026) Наши позиции для вкладки «Победители»: товары из листа «Товары» «Документы ФД»,
+ * у которых категория — овощи, фрукты и ягоды, зелень, сухофрукты, орехи, соленья, заморозка овощей/ягод.
+ * Категорию ставит сайт документов (колонка «Категория (заполняется с сайта)»). */
+const OUR_CAT_RX = /^(овощи|фрукты|ягоды|зелень|сухофрукты|орехи)|соленья|заморозка \/ (овощи|ягоды)|заморож[^/]*$/i;
+function loadOur_() {
+  const book = docsBook_(); if (!book) return [];
+  const sh = book.getSheetByName('Товары'); if (!sh || sh.getLastRow() < 2) return [];
+  const v = sh.getDataRange().getDisplayValues(), h = v.shift().map(function (x) { return String(x).trim(); });
+  const iN = h.indexOf('Наименование'), iC = h.indexOf('Категория (заполняется с сайта)');
+  if (iN < 0 || iC < 0) return [];
+  const seen = {}, out = [];
+  v.forEach(function (r) {
+    const n = String(r[iN] || '').trim(), c = String(r[iC] || '').trim();
+    if (!n || !c || !OUR_CAT_RX.test(c) || seen[n.toLowerCase()]) return;
+    seen[n.toLowerCase()] = 1; out.push({ n: n.slice(0, 120), c: c.slice(0, 60) });
+  });
+  return out.slice(0, 3000);
 }
 
 /** Считает выручку, закупку, налог и прибыль по позициям, для которых нашлась своя закупочная цена. */
