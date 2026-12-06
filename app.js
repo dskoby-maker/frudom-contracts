@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 38;
+  var VER = 39;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -2987,7 +2987,7 @@
       var list;
       if (v === 'tn') {
         var tl = T.filter(function (t) { return !q || norm([t.title, t.cus, t.win, t.inn, t.id, (t.items || []).map(function (x) { return x[0]; }).join(' ')].join(' ')).indexOf(q) >= 0; })
-          .filter(function (t) { return (num(t.ourSum) || 0) > 0; })
+          .filter(function (t) { return (num(t.ourSum) || 0) > 0 || !t.nItems; })
           .sort(function (a, b) { return so === 'date' ? dIso(b.pub).localeCompare(dIso(a.pub)) : so === 'share' ? (num(b.share) || 0) - (num(a.share) || 0) : so === 'sum' ? (num(b.cprice) || num(b.price) || 0) - (num(a.cprice) || num(a.price) || 0) : mkOurWin(b) - mkOurWin(a); });
         S.mkLim = S.mkLim || 60;
         list = '<div class="mkl">' + (tl.length ? tl.slice(0, S.mkLim).map(mkTRow).join('') : '<div class="empty">Ничего не нашлось</div>') + '</div>' + (tl.length > S.mkLim ? '<div style="text-align:center;margin-top:14px"><button class="btn gh" data-mkmore>Показать ещё (' + (tl.length - S.mkLim) + ')</button></div>' : '');
@@ -3029,7 +3029,7 @@
     return '<div class="mkc" data-mkt="' + esc(t.id) + '" role="button" tabindex="0" style="animation-delay:' + Math.min((i || 0) * 15, 300) + 'ms">' +
       '<div class="mkh"><div><b>' + esc(t.title || t.id) + '</b><small>' + esc(mkShort(t.cus || '')) + ' · ' + esc(t.pub || '') + ' · ' + esc(t.law ? t.law + '-ФЗ' : '') + '</small></div></div>' +
       '<div class="mkn"><span><small>НМЦК</small><b>' + rub(num(t.nmck) || 0) + '</b></span><span><small>Цена победителя</small><b>' + ((num(t.cprice) || num(t.price)) ? rub(num(t.cprice) || num(t.price)) + (k ? ' <em>−' + fnum((1 - k) * 100, 1) + '%</em>' : '') : '—') + '</b></span>' +
-      '<span><small>Наши позиции</small><b class="pos">' + rub(mkOurWin(t)) + ' <em>' + fnum(num(t.share) || 0, 1) + '%</em></b></span></div>' +
+      (t.nItems ? '<span><small>Наши позиции</small><b class="pos">' + rub(mkOurWin(t)) + ' <em>' + fnum(num(t.share) || 0, 1) + '%</em></b></span>' : '<span><small>Состав</small><b>не указан</b></span>') + '</div>' +
       '<div class="mut sm">Победитель: ' + esc(t.win || 'неизвестен') + (t.inn ? ' · ИНН ' + esc(t.inn) : '') + '</div></div>';
   }
   function mkLinks(t) {
