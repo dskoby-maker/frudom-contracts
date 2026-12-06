@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 37;
+  var VER = 38;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -1681,7 +1681,7 @@
    * орехи, заморозка овощей и ягод. Плюс товары из «Документы ФД», у которых там такая категория (S.prices.our, Code.gs ≥ 11).
    * Порядок проверки (ourGrp): HARD — точно не наше (готовые блюда, сладости, напитки, мясо) → сухофрукты и орехи → «сушёное + фрукт/овощ» →
    * «солёное/маринованное + овощ» → NOT_ST — переработка → «замороженное + овощ/ягода» → свежее → слова из каталога «Документы ФД». */
-  var OUR_G = { veg: 'овощи', fruit: 'фрукты и ягоды', green: 'зелень', dried: 'сухофрукты', nuts: 'орехи', pickle: 'соленья', frozen: 'заморозка' };
+  var OUR_G = { veg: 'овощи', fruit: 'фрукты и ягоды', green: 'зелень', dried: 'сухофрукты', nuts: 'орехи', pickle: 'соленья' };
   var HARD_ST = ['сок', 'соки', 'напит', '=нектар', '=нектары', 'конфет', 'шокол', 'батончик', 'мюсли', 'торт', 'печень', 'пирож', 'кекс', 'халв', 'козинак', 'лукум', 'масл',
     'паста', 'пасты', 'сироп', 'йогурт', 'творог', '=мороженое', 'мясо', 'мясн', 'рыб', 'колбас', 'сосис', 'корм', 'хлопь', 'каш', 'кисел', 'морс', 'лимонад', 'кетчуп', 'соус',
     'икра', 'рагу', 'суп', 'борщ', '=щи', 'сливк', 'сливоч', 'молок', 'молоч', 'кефир', '=сыр', 'сырок', 'сырн', 'начинк', 'десерт', 'запеч', 'жарен', 'отвар', 'лечо', 'аджик'];
@@ -1701,13 +1701,14 @@
   var GEN_W = ['смесь', 'набор', 'ассорти', 'микс', 'плоды', 'продукт', 'изделия', 'свежий', 'свежая', 'свежие', 'отборный', 'сушеный', 'сушеная', 'сушеные', 'замороженный', 'замороженные', 'тм'];
   function stHit(w, L) { return w.some(function (x) { return L.some(function (s) { return s.charAt(0) === '=' ? x === s.slice(1) : x.indexOf(s) === 0; }); }); }
   function freshG(w) { var k = Object.keys(FRESH_G); for (var i = 0; i < k.length; i++) if (stHit(w, FRESH_G[k[i]])) return k[i]; return ''; }
-  function catG(c) { c = norm(c); return /^сухофрук/.test(c) ? 'dried' : /^орех/.test(c) ? 'nuts' : /солен/.test(c) ? 'pickle' : /замор/.test(c) ? 'frozen' : /^зелен/.test(c) ? 'green' : /^фрукт|^ягод/.test(c) ? 'fruit' : 'veg'; }
+  function catG(c) { c = norm(c); return /^сухофрук/.test(c) ? 'dried' : /^орех/.test(c) ? 'nuts' : /солен/.test(c) ? 'pickle' : /^зелен/.test(c) ? 'green' : /^фрукт|^ягод/.test(c) ? 'fruit' : 'veg'; }
   /* слова из каталога «Документы ФД»: первое значимое слово названия товара наших категорий → основа слова и группа */
+  function ourCatList() { return ((S.prices && S.prices.our) || []).filter(function (o) { return !/замор|морож/i.test(o.c + ' ' + o.n); }); }
   function ourCat() {
     var P = S.prices && S.prices.our; if (!P || !P.length) return [];
     if (S.ourCat && S.ourCat.src === P) return S.ourCat.l;
     var seen = {}, l = [];
-    P.forEach(function (o) {
+    ourCatList().forEach(function (o) {
       var w = norm(o.n).split(/[^а-яa-z]+/).filter(function (x) { return x.length >= 4 && GEN_W.indexOf(x) < 0; })[0]; if (!w) return;
       var st = w.slice(0, Math.min(7, Math.max(4, w.length - 2)));
       if (seen[st] || stHit([st], HARD_ST) || stHit([st], NOT_ST)) return;
@@ -1716,14 +1717,13 @@
     S.ourCat = { src: P, l: l }; return l;
   }
   function ourGrp(name) {
-    var w = norm(name).split(/[^а-яa-z]+/).filter(Boolean); if (!w.length || stHit(w, HARD_ST)) return '';
+    var w = norm(name).split(/[^а-яa-z]+/).filter(Boolean); if (!w.length || stHit(w, HARD_ST) || stHit(w, FRZ_ST)) return '';   /* заморозкой не занимаемся (06.12.2026) */
     if (stHit(w, STRONG_G.dried)) return 'dried';
     if (stHit(w, STRONG_G.nuts)) return 'nuts';
     var f = freshG(w);
     if (f && f !== 'green' && stHit(w, DRY_ST)) return 'dried';
     if (stHit(w, PICK_ST) && stHit(w, PICK_OK)) return 'pickle';
     if (stHit(w, NOT_ST)) return '';
-    if (f && stHit(w, FRZ_ST)) return 'frozen';
     if (f) return f;
     var c = ourCat().filter(function (x) { return w.some(function (y) { return y.indexOf(x[0]) === 0; }); })[0];
     return c ? c[1] : '';
@@ -1844,7 +1844,7 @@
     main.innerHTML = '<div class="pg"' + (quiet ? ' style="animation:none"' : '') + '><div class="w">' +
       '<div class="bar" style="margin-top:28px"><h2>Победители <span class="mut">' + rows.length + '</span></h2>' +
       (rows.length > 4 ? '<label class="find">' + IC.find + '<input class="inp" data-wq placeholder="Поиск: закупка, заказчик, победитель, ИНН" value="' + esc(S.wq || '') + '"></label>' : '') + '</div>' + off +
-      '<p class="mut sm" style="margin:0 0 14px">Сюда сами попадают закупки, где наши позиции (овощи, фрукты, ягоды, зелень, соленья, сухофрукты, орехи, заморозка' + (S.prices && S.prices.our && S.prices.our.length ? ' и ещё ' + S.prices.our.length + ' ' + plural(S.prices.our.length, 'товар', 'товара', 'товаров') + ' из «Документы ФД»' : '') + ') — до ' + Math.round(W_SHARE * 100) + '% контракта и от ' + rub(W_MIN) + '. После итогов офисный компьютер найдёт победителя, его цену и контакты — останется отправить ему предложение. Любую закупку можно добавить кнопкой в расчёте.</p>' +
+      '<p class="mut sm" style="margin:0 0 14px">Сюда сами попадают закупки, где наши позиции (овощи, фрукты, ягоды, зелень, соленья, сухофрукты, орехи; без заморозки' + (ourCatList().length ? ' и ещё ' + ourCatList().length + ' ' + plural(ourCatList().length, 'товар', 'товара', 'товаров') + ' из «Документы ФД»' : '') + ') — до ' + Math.round(W_SHARE * 100) + '% контракта и от ' + rub(W_MIN) + '. После итогов офисный компьютер найдёт победителя, его цену и контакты — останется отправить ему предложение. Любую закупку можно добавить кнопкой в расчёте.</p>' +
       (rows.length ? '<div class="hst">' + chip('', 'Все', cnt.all) + chip('wait', 'Ждём итоги', cnt.wait) + chip('win', 'Есть победитель', cnt.win) + chip('wr', 'Написали', cnt.wr) + chip('deal', 'Договорились', cnt.deal) + '</div>' : '') +
       '<div class="wl">' + (list.length ? list.map(wCardHtml).join('') : '<div class="empty">' + (rows.length ? 'Ничего не нашлось' : 'Пока пусто. Закупки появятся, когда вы загрузите на сайт контракты с небольшой долей овощей.') + '</div>') + '</div>' +
       (connected() && !S.wOld ? '<div style="margin-top:22px;text-align:center"><button class="btn gh" data-wre>Обновить</button></div>' : '') + '</div></div>';
