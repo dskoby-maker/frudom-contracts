@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 42;
+  var VER = 43;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -3195,11 +3195,12 @@
       (req.length ? '<div class="h3">Реквизиты</div><div class="facts">' + req.map(function (x) { return '<div class="fact"><small>' + esc(x[0]) + '</small><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' : '') +
       '<div class="h3">Наша работа</div><div class="wmy">' + MKW.map(function (m) { return '<button data-mkmy="' + esc(m[0]) + '" class="' + ((c.my || '') === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>' +
       '<textarea class="inp nt" data-mknote rows="2" placeholder="Заметка: с кем говорили, что ответили…" style="margin-top:8px;width:100%">' + esc(c.note || '') + '</textarea>' +
-      (top.length ? '<div class="h3">Наши товары в их контрактах</div><div class="mut sm" style="line-height:1.7">' + top.map(function (n) { return esc(n) + ' — <b>' + rub(gs[n]) + '</b>'; }).join('<br>') + '</div>' : '') +
+      mkPriceList(a) +
       '<div class="h3">Выигранные закупки · ' + a.ts.length + '</div><div class="mkl">' + a.ts.map(function (t, i) { return mkTRow(t, i); }).join('') + '</div>' +
       '</div><div class="ft"><button class="btn gh" data-mkcp>' + IC.cp + 'Письмо</button><span style="flex:1"></span><button class="btn gh" data-x>Закрыть</button></div>');
     $('.sh', s.el).classList.add('wide');
     $$('[data-mkt]', s.el).forEach(function (el) { el.onclick = function (e) { if (e.target.closest('a')) return; s.close(); mkTn(el.getAttribute('data-mkt'), { inn: a.inn, name: a.name || a.inn }); }; });
+    $$('[data-mkpt]', s.el).forEach(function (el) { el.onclick = function () { s.close(); mkTn(el.getAttribute('data-mkpt'), { inn: a.inn, name: a.name || a.inn }); }; });
     var save = function (p) {
       var key = c._key || 'c:' + a.inn;
       var go = c._key ? Promise.resolve() : api('mkput', { rows: [{ key: key, kind: 'c', inn: a.inn, name: a.name, data: { name: a.name } }] }).then(function () { c._key = key; });
@@ -3210,6 +3211,18 @@
     $$('[data-mkmy]', s.el).forEach(function (b) { b.onclick = function () { $$('[data-mkmy]', s.el).forEach(function (x) { x.classList.toggle('on', x === b); }); c.my = b.getAttribute('data-mkmy'); save({ my: c.my }); }; });
     var nt = $('[data-mknote]', s.el); nt.oninput = function () { clearTimeout(nt._t); nt._t = setTimeout(function () { c.note = nt.value.slice(0, 3000); save({ note: c.note }); }, 1200); };
     $('[data-mkcp]', s.el).onclick = function () { copyText(mkLetter(a, top, gs), 'Письмо скопировано'); };
+  }
+  /* по каким ценам компания продаёт наши товары заказчикам: начальная цена позиции × снижение контракта */
+  function mkPriceList(a) {
+    var L = [];
+    a.ts.forEach(function (t) { var k = mkK(t); (t.items || []).forEach(function (x) { if (!x[5]) return; var p = num(x[3]); L.push({ n: x[0], q: num(x[1]), u: x[2] || '', p: p, w: p !== null && k ? Math.round(p * k * 100) / 100 : null, s: (num(x[4]) || 0) * (k || 1), c: mkShort(t.cus || ''), d: t.cdate || t.res || t.pub || '', id: t.id }); }); });
+    if (!L.length) return '';
+    L.sort(function (x, y) { return y.s - x.s; });
+    var lim = 40;
+    return '<div class="h3">По каким ценам они продают ваши товары · ' + L.length + '</div><div class="kpw"><table class="kpt wdt mkit"><thead><tr><th>Товар и заказчик</th><th class="n q">Кол-во</th><th class="n">Начальная цена</th><th class="n w">Продают по</th></tr></thead><tbody>' +
+      L.slice(0, lim).map(function (r) { var qq = r.q !== null ? qty(r.q) + ' ' + esc(r.u) : ''; return '<tr class="mko" data-mkpt="' + esc(r.id) + '" style="cursor:pointer"><td>' + esc(r.n) + (qq ? '<small class="mkq">' + qq + '</small>' : '') + '<small class="wgr" style="color:var(--mut)">' + esc(r.c.slice(0, 70)) + (r.d ? ' · ' + esc(r.d) : '') + '</small></td><td class="n q">' + qq + '</td><td class="n">' + (r.p !== null ? rubk(r.p) : '—') + '</td><td class="n w"><b>' + (r.w !== null ? rubk(r.w) : '—') + '</b></td></tr>'; }).join('') +
+      '</tbody></table></div>' + (L.length > lim ? '<p class="mut sm">Показаны ' + lim + ' самых крупных из ' + L.length + '.</p>' : '') +
+      '<p class="mut sm">«Продают по» — начальная цена за единицу, уменьшенная на процент снижения их контракта. Ваша цена для них должна быть ниже. Нажмите на строку — откроется закупка.</p>';
   }
   function mkLetter(a, top, gs) {
     var cfg = kpCfg(), L = [];
