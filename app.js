@@ -458,6 +458,12 @@
     '#fdc .mkn{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 6px}#fdc .mkn small{display:block;font-size:11.5px;color:var(--mut)}#fdc .mkn b{font-size:14px;font-weight:600}#fdc .mkn em,#fdc .mkt em{font-style:normal;font-weight:500;color:var(--mut);font-size:12px}',
     '#fdc .mkcn{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#fdc .mkcn a{padding:5px 10px;border-radius:9px;background:var(--bg);color:var(--ink);font-size:13px;text-decoration:none}#fdc .mkcn a:hover{text-decoration:underline}#fdc .mkcn.big a{font-size:14.5px;padding:8px 12px}',
     '#fdc tr.mko td{background:rgba(110,140,60,.12)}',
+    '#fdc .mkpw{margin:8px 0 6px}#fdc .mkpt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:6px}#fdc .mkpt>b{font-size:13.5px;font-weight:650;margin-right:2px}',
+    '#fdc .mkpc{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink2);white-space:nowrap}#fdc .mkpc u,#fdc .mkpr u{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;text-decoration:none}#fdc .mkpc.our{font-weight:650;color:var(--ink)}',
+    '#fdc .mkpb{display:flex;height:6px;border-radius:4px;overflow:hidden;gap:1px;background:var(--bg)}#fdc .mkpb i{display:block;min-width:2px}#fdc .mkpb.big{height:12px;border-radius:6px;margin:8px 0 12px}',
+    '#fdc .mkpf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px}#fdc .mkpf>b{font-size:16px;font-weight:650}',
+    '#fdc .mkpl{display:grid;gap:2px;margin-bottom:8px}#fdc .mkpr{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px}#fdc .mkpr:nth-child(odd){background:var(--card)}',
+    '#fdc .mkpr b{font-size:14px;font-weight:600}#fdc .mkpr b em{font-style:normal;font-size:11px;font-weight:650;color:#5E8B3A;margin-left:4px}#fdc .mkpr small{display:block;color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fdc .mkpr>span{text-align:right;font-weight:650;font-size:14px}#fdc .mkpr>span small{text-align:right}',
     '@media(max-width:700px){#fdc .mkt{grid-template-columns:repeat(2,minmax(0,1fr))}#fdc .mksort{margin-left:0;width:100%}#fdc .mksort select{flex:1}}',
     '#fdc .wtop{cursor:pointer;border-radius:12px;outline:none}#fdc .wtop:focus-visible{box-shadow:0 0 0 2px var(--ink2)}#fdc .wtop .t{display:flex;gap:8px;align-items:flex-start}',
     '#fdc .wtop .wmt{color:var(--mut);font-weight:550}#fdc .wtop .wgo{margin-left:auto;flex:none;opacity:.45;transform:rotate(180deg);transition:opacity .2s}#fdc .wtop:hover .wgo{opacity:1}',
@@ -2954,6 +2960,90 @@
     }).catch(function (e) { S.mkErr = e.message === 'Неизвестная команда' ? 'old' : e.message; if (S.page === 'mk') mkView(true); });
   }
   /* компании из закупок: ИНН победителя → победы, суммы, заказчики, наши позиции */
+  /* ───────── чем в основном занимается компания (VER 41, 06.12.2026) ─────────
+   * Все позиции её выигранных закупок (не только наши) раскладываются по категориям (mkCat), вес — сумма позиции
+   * по цене победителя (НМЦК × снижение). Закупка без состава — по словам названия, её цена делится поровну между
+   * найденными в названии категориями. Наши категории (ours) — овощи, фрукты, зелень, соленья, сухофрукты, орехи. */
+  var MK_CATS = [
+    ['meat', 'Мясо и птица', '#B5523B'], ['fish', 'Рыба', '#3E7CA8'], ['milk', 'Молочка', '#8FA7C9'], ['egg', 'Яйца', '#D9B44A'],
+    ['veg', 'Овощи', '#5E8B3A', 1], ['fruit', 'Фрукты и ягоды', '#C9762E', 1], ['green', 'Зелень', '#7DAE4B', 1], ['pickle', 'Соленья', '#8E9B3D', 1],
+    ['dried', 'Сухофрукты', '#9A6B3F', 1], ['nuts', 'Орехи', '#7A5A3A', 1],
+    ['frozen', 'Заморозка', '#7FB6C9'], ['bread', 'Хлеб и выпечка', '#C7A06A'], ['sweet', 'Кондитерка', '#C46A8C'], ['drink', 'Соки и напитки', '#E0923C'],
+    ['cons', 'Консервация', '#9C7C5B'], ['groc', 'Бакалея', '#B8A26E'], ['baby', 'Детское питание', '#E6A3B8'], ['other', 'Прочее', '#A39E96']
+  ];
+  var MKC = {}; MK_CATS.forEach(function (c) { MKC[c[0]] = { k: c[0], n: c[1], col: c[2], our: !!c[3] }; });
+  var MKC_RX = [
+    ['egg', /(^|[^а-я])яйц|(^|[^а-я])яич/],
+    ['baby', /детск\S* питан|для детского|детское пюре|молочн\S* смес|адаптирован/],
+    ['fish', /рыб|минта|горбуш|сельд|скумбри|треск|хек|лосос|сёмг|семг|форел|кет[аы]([^а-я]|$)|судак|пикш|навага|мойв|кальмар|кревет|морепрод|икра (лосос|красн|осетр|кет)|шпрот|сайр|тунец|пангасиус/],
+    ['meat', /говяд|свинин|баранин|телятин|конин|мяс|фарш|колбас|сосис|сардел|субпрод|бекон|ветчин|окорок(?!оч)|буженин|котлет|пельмен|тефтел|тушёнк|тушенк|(^|[^а-я])печень (говяж|свин|кур|индей)|(^|[^а-я])(кур(а|ы|ица|ицы|ицу|иное|иная|иные|иный|иного|иной)([^а-я]|$)|цыпл|бройлер|индейк|индюш|утк[аи]|гус[ья]|окорочк|грудк|голен|филе (кур|бедр|груд|индей))/],
+    ['milk', /молок|молоч|кефир|ряженк|йогурт|творог|творож|сметан|сливк|сливоч|простокваш|снежок|варенец|айран|(^|[^а-я])тан[ае]?([^а-я]|$)|(^|[^а-я])сыр(ы|ок|ки|а|ов)?([^а-яё]|$)|сырн|брынз|масло сливоч|спред|маргарин/]
+  ];
+  var MKC_RX2 = [
+    ['frozen', /замор|морожен(?!ое)/],
+    ['bread', /хлеб|батон|булк|булоч|багет|лаваш|выпечк|сдоб|баранк|сушк|сухар|круассан|пирож(?!н)/],
+    ['sweet', /пирожн|печенье|печенья|пряник|вафл|конфет|шокол|зефир|мармелад|пастил|торт|кекс|рулет бискв|халв|козинак|мороженое|джем|варень|повидл|конфитюр|мёд|(^|[^а-я])мед([^а-я]|$)|сгущ/],
+    ['drink', /(^|[^а-я])(сок|соки|нектар|напит|морс|кисел|лимонад|квас)|вода (питьев|минерал|бутил)|компот(?!н)/],
+    ['cons', /консерв|горош|кукуруз|паштет|икра (кабач|баклаж|овощ)|пюре|маслин|оливк|томатн\S* паст|кетчуп|соус|майонез|лечо|аджик|ассорти овощ/],
+    ['groc', /круп|рис|греч|пшен|перлов|овсян|ячнев|манн|кускус|булгур|мука|макарон|вермишел|лапш|спагетт|рожк|сахар|(^|[^а-я])соль|масло|уксус|специ|приправ|перец (чёрн|черн|молот|душист)|лавров|дрожж|крахмал|желатин|разрыхл|ванил|хлопь|геркулес|толокн|фасол|горох|чечевиц|(^|[^а-я])нут([^а-я]|$)|(^|[^а-я])сода|чай|кофе|какао|цикори|кисель/]
+  ];
+  function mkCat(name) {
+    var s = norm(name).replace(/ё/g, 'е'); if (!s) return 'other';
+    for (var i = 0; i < MKC_RX.length; i++) if (MKC_RX[i][1].test(s)) return MKC_RX[i][0];
+    var g = ourGrp(name); if (g && MKC[g]) return g;
+    for (var j = 0; j < MKC_RX2.length; j++) if (MKC_RX2[j][1].test(s)) return MKC_RX2[j][0];
+    if (/овощ/.test(s)) return 'veg'; if (/фрукт|ягод/.test(s)) return 'fruit';
+    return 'other';
+  }
+  /* категории из названия закупки без состава: «Поставка мяса, молочной продукции и овощей» → мясо, молочка, овощи */
+  function mkTitleCats(title) {
+    var s = norm(String(title || '').replace(/ё/g, 'е')).replace(/^.*?(поставк\S*|закупк\S*|приобретени\S*)\s+/, ''), out = {};
+    s.split(/,|;| и |\(|\)| для | на /).forEach(function (f) { f = f.trim(); if (f.length < 3) return; var k = mkCat(f); if (k !== 'other') out[k] = 1; });
+    var k = Object.keys(out); return k;
+  }
+  var MKPF = { at: 0, m: {} };
+  function mkProfile(a) {
+    var at = S.mk && S.mk.at; if (MKPF.at !== at) MKPF = { at: at, m: {} };
+    if (MKPF.m[a.inn]) return MKPF.m[a.inn];
+    var sum = {}, names = {}, tot = 0, guess = 0;
+    a.ts.forEach(function (t) {
+      var k = mkK(t) || 1, its = t.items || [];
+      if (its.length) {
+        its.forEach(function (x) { var sm = (num(x[4]) || (num(x[1]) || 0) * (num(x[3]) || 0)) * k; if (!(sm > 0)) return; var c = mkCat(x[0]); sum[c] = (sum[c] || 0) + sm; tot += sm; var nm = names[c] = names[c] || {}; var kk = String(x[0]).split(/[,(]/)[0].trim().slice(0, 60); nm[kk] = (nm[kk] || 0) + sm; });
+        /* часть позиций за пределами первых 150 — добавляем остаток контракта пропорционально уже найденному */
+      } else {
+        var pc = mkPc(t) || num(t.nmck) || 0; if (!pc) return;
+        var cs = mkTitleCats(t.title); if (!cs.length) cs = ['other'];
+        cs.forEach(function (c) { sum[c] = (sum[c] || 0) + pc / cs.length; }); tot += pc; guess += pc;
+      }
+    });
+    var l = Object.keys(sum).map(function (c) { var nm = names[c] || {}; return { k: c, s: sum[c], p: tot ? sum[c] / tot : 0, top: Object.keys(nm).sort(function (x, y) { return nm[y] - nm[x]; }).slice(0, 4) }; })
+      .sort(function (x, y) { return (x.k === 'other') - (y.k === 'other') || y.s - x.s; });
+    var main = l.filter(function (x) { return x.k !== 'other'; });
+    var our = l.filter(function (x) { return MKC[x.k].our; }).reduce(function (s, x) { return s + x.p; }, 0);
+    var kind = !main.length ? '' : main[0].p >= 0.5 ? 'spec' : main[0].p >= 0.3 ? 'lead' : 'wide';
+    var r = { l: l, tot: tot, our: our, guess: tot ? guess / tot : 0, main: main[0] ? main[0].k : '', kind: kind };
+    MKPF.m[a.inn] = r; return r;
+  }
+  function mkPfLabel(pf) {
+    if (!pf.main) return 'Профиль не ясен';
+    var m = pf.l.filter(function (x) { return x.k !== 'other'; });
+    if (pf.kind === 'spec') return 'В основном ' + MKC[pf.main].n.toLowerCase();
+    if (pf.kind === 'lead') return 'Больше всего — ' + MKC[pf.main].n.toLowerCase() + (m[1] ? ', дальше ' + MKC[m[1].k].n.toLowerCase() : '');
+    return 'Всё понемногу: ' + m.slice(0, 3).map(function (x) { return MKC[x.k].n.toLowerCase(); }).join(', ');
+  }
+  function mkPfBar(pf, big) {
+    return '<div class="mkpb' + (big ? ' big' : '') + '">' + pf.l.filter(function (x) { return x.p >= 0.005; }).map(function (x) { return '<i style="flex:' + x.p.toFixed(4) + ';background:' + MKC[x.k].col + '" title="' + esc(MKC[x.k].n) + ' ' + fnum(x.p * 100, 0) + '%"></i>'; }).join('') + '</div>';
+  }
+  function mkPfShort(pf) {
+    return pf.l.filter(function (x) { return x.p >= 0.05 && x.k !== 'other'; }).slice(0, 4).map(function (x) { return '<span class="mkpc' + (MKC[x.k].our ? ' our' : '') + '"><u style="background:' + MKC[x.k].col + '"></u>' + esc(MKC[x.k].n) + ' ' + fnum(x.p * 100, 0) + '%</span>'; }).join('');
+  }
+  function mkPfHtml(pf) {
+    if (!pf.l.length) return '<p class="mut sm">Нет данных о составе закупок.</p>';
+    return '<div class="mkpf"><b>' + esc(mkPfLabel(pf)) + '</b><span class="mut sm">Ваши категории — ' + fnum(pf.our * 100, 0) + '% их закупок</span></div>' + mkPfBar(pf, true) +
+      '<div class="mkpl">' + pf.l.filter(function (x) { return x.p >= 0.005; }).map(function (x) { var c = MKC[x.k]; return '<div class="mkpr' + (c.our ? ' our' : '') + '"><u style="background:' + c.col + '"></u><div><b>' + esc(c.n) + (c.our ? ' <em>ваше</em>' : '') + '</b>' + (x.top.length ? '<small>' + esc(x.top.join(', ')) + '</small>' : '') + '</div><span>' + fnum(x.p * 100, x.p < 0.1 ? 1 : 0) + '%<small>' + rub(x.s) + '</small></span></div>'; }).join('') + '</div>' +
+      '<p class="mut sm">Считается по всем позициям выигранных закупок, по цене победителя.' + (pf.guess > 0.05 ? ' ' + fnum(pf.guess * 100, 0) + '% суммы — закупки без состава, разложены по названию закупки (примерно).' : '') + '</p>';
+  }
   function mkAgg() {
     var M = S.mk || { t: {}, c: {} }, A = {};
     Object.keys(M.t).forEach(function (id) {
@@ -2962,7 +3052,7 @@
       a.ts.push(t); a.sum += mkPc(t) || 0; a.our += mkOurWin(t); if (t.cus) a.cus[t.cus] = 1;
     });
     Object.keys(M.c).forEach(function (inn) { var c = M.c[inn]; var a = A[inn] = A[inn] || { inn: inn, name: c.name || '', ts: [], sum: 0, our: 0, cus: {} }; a.c = c; if (c.name) a.name = c.name; });
-    return Object.keys(A).filter(function (k) { return A[k].ts.length; }).map(function (k) { var a = A[k]; a.ts.sort(function (x, y) { return dIso(y.pub).localeCompare(dIso(x.pub)); }); a.nc = Object.keys(a.cus).length; return a; });
+    return Object.keys(A).filter(function (k) { return A[k].ts.length; }).map(function (k) { var a = A[k]; a.ts.sort(function (x, y) { return dIso(y.pub).localeCompare(dIso(x.pub)); }); a.nc = Object.keys(a.cus).length; a.pf = mkProfile(a); return a; });
   }
   function dIso(s) { var m = String(s || '').match(/(\d{2})\.(\d{2})\.(\d{4})/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
   function mkShort(s) { return String(s || '').replace(/^(Федеральное|Государственное|Муниципальное)[^«"]*?(учреждение|предприятие)\s*/i, '').replace(/Общество с ограниченной ответственностью/i, 'ООО').trim() || s; }
@@ -2994,19 +3084,24 @@
         list = '<div class="mkl">' + (tl.length ? tl.slice(0, S.mkLim).map(mkTRow).join('') : '<div class="empty">Ничего не нашлось</div>') + '</div>' + (tl.length > S.mkLim ? '<div style="text-align:center;margin-top:14px"><button class="btn gh" data-mkmore>Показать ещё (' + (tl.length - S.mkLim) + ')</button></div>' : '');
       } else {
         var cl = all.filter(function (a) { var my = (a.c && a.c.my) || ''; return !f || (f === 'ct' ? mkCont(a.c) : f === 'no' ? !my : my === f); })
-          .filter(function (a) { return !q || norm([a.name, a.inn, Object.keys(a.cus).join(' '), a.ts.map(function (t) { return t.title; }).join(' ')].join(' ')).indexOf(q) >= 0; })
+          .filter(function (a) { return !S.mkp || (a.pf && a.pf.main === S.mkp); })
+          .filter(function (a) { return !q || norm([a.name, a.inn, Object.keys(a.cus).join(' '), a.ts.map(function (t) { return t.title; }).join(' '), a.pf ? a.pf.l.filter(function (x) { return x.p >= 0.1; }).map(function (x) { return MKC[x.k].n; }).join(' ') : ''].join(' ')).indexOf(q) >= 0; })
           .sort(function (x, y) { return so === 'wins' ? y.ts.length - x.ts.length : so === 'sum' ? y.sum - x.sum : so === 'date' ? dIso((y.ts[0] || {}).pub).localeCompare(dIso((x.ts[0] || {}).pub)) : y.our - x.our || y.ts.length - x.ts.length; });
         var chip = function (k, t, n) { return '<button data-mkf="' + k + '" class="' + (f === k ? 'on' : '') + '">' + t + '<b>' + n + '</b></button>'; };
         list = '<div class="hst">' + chip('', 'Все', cnt.all) + chip('ct', 'Есть контакты', cnt.ct) + chip('no', 'Не писали', cnt.no) + chip('Написали', 'Написали', cnt.wr) + chip('Договорились', 'Договорились', cnt.deal) + '</div>' +
           '<div class="mkl">' + (cl.length ? cl.map(mkCRow).join('') : '<div class="empty">Ничего не нашлось</div>') + '</div>';
       }
       var sel = '<label class="mksort"><small>Порядок</small><select class="inp" data-mks>' + [['our', 'Больше наших позиций'], ['wins', 'Больше побед'], ['sum', 'Больше сумма'], ['date', 'Свежие'], ['share', 'Больше доля наших']].filter(function (o) { return v === 'tn' ? o[0] !== 'wins' : o[0] !== 'share'; }).map(function (o) { return '<option value="' + o[0] + '"' + (so === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
-      body = tiles + '<div class="mkbar">' + seg + sel + '</div>' + list + '<div style="margin-top:22px;text-align:center"><button class="btn gh" data-mkre>Обновить</button></div>';
+      var pcnt = {}; all.forEach(function (a) { if (a.pf && a.pf.main) pcnt[a.pf.main] = (pcnt[a.pf.main] || 0) + 1; });
+      if (S.mkp && !pcnt[S.mkp]) S.mkp = '';
+      var psel = v === 'co' ? '<label class="mksort"><small>Чем занимается</small><select class="inp" data-mkp><option value="">Все (' + all.length + ')</option>' + MK_CATS.filter(function (c) { return pcnt[c[0]]; }).map(function (c) { return '<option value="' + c[0] + '"' + (S.mkp === c[0] ? ' selected' : '') + '>В основном ' + c[1].toLowerCase() + ' (' + pcnt[c[0]] + ')</option>'; }).join('') + '</select></label>' : '';
+      body = tiles + '<div class="mkbar">' + seg + psel + sel + '</div>' + list + '<div style="margin-top:22px;text-align:center"><button class="btn gh" data-mkre>Обновить</button></div>';
     }
     main.innerHTML = '<div class="pg"' + (quiet ? ' style="animation:none"' : '') + '><div class="w">' + head + body + '</div></div>';
     $$('[data-mkf]', main).forEach(function (b) { b.onclick = function () { S.mkf = b.getAttribute('data-mkf'); mkView(true); }; });
     $$('[data-mkv]', main).forEach(function (b) { b.onclick = function () { S.mkv = b.getAttribute('data-mkv'); S.mkLim = 60; if (S.mkv === 'tn' && S.mks === 'wins') S.mks = 'our'; if (S.mkv === 'co' && S.mks === 'share') S.mks = 'our'; mkView(true); }; });
     var sl = $('[data-mks]', main); if (sl) sl.onchange = function () { S.mks = sl.value; mkView(true); };
+    var ps = $('[data-mkp]', main); if (ps) ps.onchange = function () { S.mkp = ps.value; mkView(true); };
     var mo = $('[data-mkmore]', main); if (mo) mo.onclick = function () { S.mkLim = (S.mkLim || 60) + 60; mkView(true); };
     var qi = $('[data-mkq]', main); if (qi) qi.oninput = function () { S.mkq = qi.value; var p = qi.selectionStart; mkView(true); var n = $('[data-mkq]'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) { /* пусто */ } } };
     var re = $('[data-mkre]', main); if (re) re.onclick = function () { mkLoad(true); };
@@ -3022,7 +3117,8 @@
       '<div class="mkh"><div><b>' + esc(a.name || a.inn) + '</b><small>ИНН ' + esc(a.inn) + (c.city ? ' · ' + esc(c.city) : '') + (c.dir ? ' · ' + esc(c.dir) : '') + '</small></div>' +
       (my ? '<span class="pill' + (my === 'Договорились' ? ' ok' : '') + '">' + esc(my) + '</span>' : '') + '</div>' +
       '<div class="mkn"><span><small>Побед</small><b>' + a.ts.length + '</b></span><span><small>Контракты</small><b>' + rub(a.sum) + '</b></span><span><small>Наши позиции</small><b class="pos">' + rub(a.our) + '</b></span><span><small>Заказчиков</small><b>' + a.nc + '</b></span></div>' +
-      (Object.keys(gs).length ? '<div class="mut sm">' + Object.keys(OUR_G).filter(function (k) { return gs[k]; }).map(function (k) { return OUR_G[k]; }).join(', ') + (cus ? ' · ' + esc(cus) : '') + '</div>' : (cus ? '<div class="mut sm">' + esc(cus) + '</div>' : '')) +
+      (a.pf && a.pf.l.length ? '<div class="mkpw"><div class="mkpt"><b>' + esc(mkPfLabel(a.pf)) + '</b>' + mkPfShort(a.pf) + '</div>' + mkPfBar(a.pf) + '</div>' : '') +
+      (cus ? '<div class="mut sm">Заказчики: ' + esc(cus) + (a.nc > 3 ? ' и ещё ' + (a.nc - 3) : '') + '</div>' : '') +
       (mkCont(c) ? '<div class="mkcn">' + (c.tel || []).slice(0, 2).map(function (t) { return '<a href="tel:' + esc(String(t).replace(/[^\d+]/g, '')) + '">' + esc(t) + '</a>'; }).join('') + (c.mail || []).slice(0, 2).map(function (m) { return '<a href="mailto:' + esc(m) + '">' + esc(m) + '</a>'; }).join('') + '</div>' : '<div class="mut sm">Контактов пока нет</div>') + '</div>';
   }
   function mkTRow(t, i) {
@@ -3067,6 +3163,7 @@
     var top = Object.keys(gs).sort(function (x, y) { return gs[y] - gs[x]; }).slice(0, 12);
     var s = sheet('<div class="hd"><div class="tx"><h2>' + esc(a.name || a.inn) + '</h2><div class="mut sm" style="margin-top:4px">ИНН ' + esc(a.inn) + (c.rp ? ' · <a class="lnk" href="' + esc(c.rp) + '" target="_blank" rel="noopener">Руспрофайл ↗</a>' : '') + ' · <a class="lnk" href="https://zakupki.kontur.ru/participants/' + encodeURIComponent(a.inn) + '/Analysis" target="_blank" rel="noopener">все закупки в Контуре ↗</a></div></div><button class="ib" data-x>' + IC.x + '</button></div><div class="bd">' +
       '<div class="mkt"><div><small>Побед с сентября</small><b>' + a.ts.length + '</b></div><div><small>Сумма контрактов</small><b>' + rub(a.sum) + '</b></div><div><small>Наши позиции в них</small><b class="pos">' + rub(a.our) + '</b></div><div><small>Заказчиков</small><b>' + a.nc + '</b></div></div>' +
+      '<div class="h3">Чем занимается</div>' + mkPfHtml(a.pf || mkProfile(a)) +
       '<div class="h3">Контакты</div>' + (cont.length ? '<div class="mkcn big">' + cont.join('') + '</div>' + (c.src ? '<p class="mut sm">' + esc(c.src) + '</p>' : '') : '<p class="mut sm">Контактов пока нет — их подтянет Claude из Руспрофайла.</p>') +
       (req.length ? '<div class="h3">Реквизиты</div><div class="facts">' + req.map(function (x) { return '<div class="fact"><small>' + esc(x[0]) + '</small><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' : '') +
       '<div class="h3">Наша работа</div><div class="wmy">' + MKW.map(function (m) { return '<button data-mkmy="' + esc(m[0]) + '" class="' + ((c.my || '') === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>' +
