@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 39;
+  var VER = 40;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -1693,7 +1693,7 @@
    * Порядок проверки (ourGrp): HARD — точно не наше (готовые блюда, сладости, напитки, мясо) → сухофрукты и орехи → «сушёное + фрукт/овощ» →
    * «солёное/маринованное + овощ» → NOT_ST — переработка → «замороженное + овощ/ягода» → свежее → слова из каталога «Документы ФД». */
   var OUR_G = { veg: 'овощи', fruit: 'фрукты и ягоды', green: 'зелень', dried: 'сухофрукты', nuts: 'орехи', pickle: 'соленья' };
-  var HARD_ST = ['сок', 'соки', 'напит', '=нектар', '=нектары', 'конфет', 'шокол', 'батончик', 'мюсли', 'торт', 'печень', 'пирож', 'кекс', 'халв', 'козинак', 'лукум', 'масл',
+  var HARD_ST = ['орехово', 'дорог', 'асфальт', 'сок', 'соки', 'напит', '=нектар', '=нектары', 'конфет', 'шокол', 'батончик', 'мюсли', 'торт', 'печень', 'пирож', 'кекс', 'халв', 'козинак', 'лукум', 'масл',
     'паста', 'пасты', 'сироп', 'йогурт', 'творог', '=мороженое', 'мясо', 'мясн', 'рыб', 'колбас', 'сосис', 'корм', 'хлопь', 'каш', 'кисел', 'морс', 'лимонад', 'кетчуп', 'соус',
     'икра', 'рагу', 'суп', 'борщ', '=щи', 'сливк', 'сливоч', 'молок', 'молоч', 'кефир', '=сыр', 'сырок', 'сырн', 'начинк', 'десерт', 'запеч', 'жарен', 'отвар', 'лечо', 'аджик'];
   var NOT_ST = ['консерв', 'варень', 'пюре', 'джем', 'повидл', 'чипс', 'компот', 'молот', 'кукуруз', 'горош', 'фасол', 'сухар', 'семен', 'чай', 'приправ', 'специ', 'банк',
@@ -2936,7 +2936,8 @@
    * Закупки и их состав Claude собирает в Контур.Закупках, реквизиты и контакты — в Руспрофайле.
    * Компании складываются из закупок по ИНН победителя (mkAgg). «Наша работа» и заметка — у компании (mkset). */
   var MKW = [['', 'Не писали'], ['Написали', 'Написали'], ['Договорились', 'Договорились'], ['Не интересно', 'Не интересно']];
-  function mkK(t) { var nm = num(t.nmck), pc = num(t.cprice) || num(t.price); var k = nm && pc ? pc / nm : null; return k && k >= 0.3 && k <= 1.2 ? k : null; }
+  function mkPc(t) { var nm = num(t.nmck), c = num(t.cprice), p = num(t.price); if (c && nm && c > nm * 1.2) c = null; if (p && nm && p > nm * 1.2) p = null; return c || p || null; }
+  function mkK(t) { var nm = num(t.nmck), pc = mkPc(t); var k = nm && pc ? pc / nm : null; return k && k >= 0.3 && k <= 1.2 ? k : null; }
   function mkOurWin(t) { var k = mkK(t); return Math.round((num(t.ourSum) || 0) * (k || 1)); }
   function mkLoad(show) {
     if (!connected()) return Promise.resolve();
@@ -2958,10 +2959,10 @@
     Object.keys(M.t).forEach(function (id) {
       var t = M.t[id]; if (!t.inn) return;
       var a = A[t.inn] = A[t.inn] || { inn: t.inn, name: t.win || '', ts: [], sum: 0, our: 0, cus: {} };
-      a.ts.push(t); a.sum += num(t.cprice) || num(t.price) || 0; a.our += mkOurWin(t); if (t.cus) a.cus[t.cus] = 1;
+      a.ts.push(t); a.sum += mkPc(t) || 0; a.our += mkOurWin(t); if (t.cus) a.cus[t.cus] = 1;
     });
     Object.keys(M.c).forEach(function (inn) { var c = M.c[inn]; var a = A[inn] = A[inn] || { inn: inn, name: c.name || '', ts: [], sum: 0, our: 0, cus: {} }; a.c = c; if (c.name) a.name = c.name; });
-    return Object.keys(A).map(function (k) { var a = A[k]; a.ts.sort(function (x, y) { return dIso(y.pub).localeCompare(dIso(x.pub)); }); a.nc = Object.keys(a.cus).length; return a; });
+    return Object.keys(A).filter(function (k) { return A[k].ts.length; }).map(function (k) { var a = A[k]; a.ts.sort(function (x, y) { return dIso(y.pub).localeCompare(dIso(x.pub)); }); a.nc = Object.keys(a.cus).length; return a; });
   }
   function dIso(s) { var m = String(s || '').match(/(\d{2})\.(\d{2})\.(\d{4})/); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
   function mkShort(s) { return String(s || '').replace(/^(Федеральное|Государственное|Муниципальное)[^«"]*?(учреждение|предприятие)\s*/i, '').replace(/Общество с ограниченной ответственностью/i, 'ООО').trim() || s; }
@@ -2972,7 +2973,7 @@
     var cnt = { all: all.length, ct: 0, no: 0, wr: 0, deal: 0 };
     all.forEach(function (a) { var my = (a.c && a.c.my) || ''; if (mkCont(a.c)) cnt.ct++; if (!my) cnt.no++; if (my === 'Написали') cnt.wr++; if (my === 'Договорились') cnt.deal++; });
     var T = S.mk ? Object.keys(S.mk.t).map(function (k) { return S.mk.t[k]; }) : [];
-    var tot = { n: T.length, sum: 0, our: 0 }; T.forEach(function (t) { tot.sum += num(t.cprice) || num(t.price) || 0; tot.our += mkOurWin(t); });
+    var tot = { n: T.length, sum: 0, our: 0 }; T.forEach(function (t) { tot.sum += mkPc(t) || 0; tot.our += mkOurWin(t); });
     var head = '<div class="bar" style="margin-top:28px"><h2>Рынок <span class="mut">' + all.length + '</span></h2>' +
       '<label class="find">' + IC.find + '<input class="inp" data-mkq placeholder="Компания, ИНН, заказчик, товар" value="' + esc(S.mkq || '') + '"></label></div>' +
       '<p class="mut sm" style="margin:0 0 14px">Кто выигрывает закупки, где есть наши позиции (овощи, фрукты, ягоды, зелень, соленья, сухофрукты, орехи) — Москва и область, завершённые закупки с 1 сентября 2026. Данные — Контур.Закупки и Руспрофайл.' + (S.mk && S.mk.at ? '' : '') + '</p>';
@@ -2988,7 +2989,7 @@
       if (v === 'tn') {
         var tl = T.filter(function (t) { return !q || norm([t.title, t.cus, t.win, t.inn, t.id, (t.items || []).map(function (x) { return x[0]; }).join(' ')].join(' ')).indexOf(q) >= 0; })
           .filter(function (t) { return (num(t.ourSum) || 0) > 0 || !t.nItems; })
-          .sort(function (a, b) { return so === 'date' ? dIso(b.pub).localeCompare(dIso(a.pub)) : so === 'share' ? (num(b.share) || 0) - (num(a.share) || 0) : so === 'sum' ? (num(b.cprice) || num(b.price) || 0) - (num(a.cprice) || num(a.price) || 0) : mkOurWin(b) - mkOurWin(a); });
+          .sort(function (a, b) { return so === 'date' ? dIso(b.pub).localeCompare(dIso(a.pub)) : so === 'share' ? (num(b.share) || 0) - (num(a.share) || 0) : so === 'sum' ? (mkPc(b) || 0) - (mkPc(a) || 0) : mkOurWin(b) - mkOurWin(a); });
         S.mkLim = S.mkLim || 60;
         list = '<div class="mkl">' + (tl.length ? tl.slice(0, S.mkLim).map(mkTRow).join('') : '<div class="empty">Ничего не нашлось</div>') + '</div>' + (tl.length > S.mkLim ? '<div style="text-align:center;margin-top:14px"><button class="btn gh" data-mkmore>Показать ещё (' + (tl.length - S.mkLim) + ')</button></div>' : '');
       } else {
@@ -3028,7 +3029,7 @@
     var k = mkK(t);
     return '<div class="mkc" data-mkt="' + esc(t.id) + '" role="button" tabindex="0" style="animation-delay:' + Math.min((i || 0) * 15, 300) + 'ms">' +
       '<div class="mkh"><div><b>' + esc(t.title || t.id) + '</b><small>' + esc(mkShort(t.cus || '')) + ' · ' + esc(t.pub || '') + ' · ' + esc(t.law ? t.law + '-ФЗ' : '') + '</small></div></div>' +
-      '<div class="mkn"><span><small>НМЦК</small><b>' + rub(num(t.nmck) || 0) + '</b></span><span><small>Цена победителя</small><b>' + ((num(t.cprice) || num(t.price)) ? rub(num(t.cprice) || num(t.price)) + (k ? ' <em>−' + fnum((1 - k) * 100, 1) + '%</em>' : '') : '—') + '</b></span>' +
+      '<div class="mkn"><span><small>НМЦК</small><b>' + rub(num(t.nmck) || 0) + '</b></span><span><small>Цена победителя</small><b>' + (mkPc(t) ? rub(mkPc(t)) + (k ? ' <em>−' + fnum((1 - k) * 100, 1) + '%</em>' : '') : '—') + '</b></span>' +
       (t.nItems ? '<span><small>Наши позиции</small><b class="pos">' + rub(mkOurWin(t)) + ' <em>' + fnum(num(t.share) || 0, 1) + '%</em></b></span>' : '<span><small>Состав</small><b>не указан</b></span>') + '</div>' +
       '<div class="mut sm">Победитель: ' + esc(t.win || 'неизвестен') + (t.inn ? ' · ИНН ' + esc(t.inn) : '') + '</div></div>';
   }
@@ -3047,7 +3048,7 @@
   }
   function mkTn(id, back) {
     var t = S.mk && S.mk.t[id]; if (!t) return;
-    var k = mkK(t), pc = num(t.cprice) || num(t.price);
+    var k = mkK(t), pc = mkPc(t);
     var s = sheet('<div class="hd"><div class="tx">' + (back ? '<button class="lnkb" data-mkback>‹ ' + esc(back.name) + '</button>' : '') + '<h2>' + esc(t.title || t.id) + '</h2><div class="mut sm" style="margin-top:4px">' + esc(t.cus || '') + ' · № ' + esc(t.id) + '</div></div><button class="ib" data-x>' + IC.x + '</button></div><div class="bd">' +
       '<div class="facts">' + [['Опубликована', t.pub], ['Способ', [t.law ? t.law + '-ФЗ' : '', t.how || ''].filter(Boolean).join(', ')], ['Итоги', t.res], ['Контракт до', t.term], ['НМЦК', t.nmck ? rub(t.nmck) : ''], ['Цена победителя', pc ? rub(pc) + (k ? ' (−' + fnum((1 - k) * 100, 1) + '%)' : '') : ''], ['Контракт', t.reestr ? '№ ' + t.reestr + (t.cdate ? ' от ' + t.cdate : '') : ''], ['Участников', t.parts !== null && t.parts !== undefined ? String(t.parts) : ''], ['Наши позиции (НМЦК)', rub(num(t.ourSum) || 0) + ' · ' + fnum(num(t.share) || 0, 1) + '%'], ['Наши позиции (у победителя)', rub(mkOurWin(t))], ['Куда возить', t.place]].filter(function (x) { return x[1]; }).map(function (x) { return '<div class="fact"><small>' + esc(x[0]) + '</small><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' +
       '<div class="h3">Победитель</div><div class="wwin"><b>' + esc(t.win || 'неизвестен') + '</b>' + (t.inn ? '<span>ИНН ' + esc(t.inn) + ' · <button class="lnkb" data-mkgo>карточка компании ›</button></span>' : '') + '</div>' +
