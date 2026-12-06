@@ -9,7 +9,7 @@
  * Все ключи и пароль лежат в листе «Настройки» этой таблицы — в коде их нет.
  * Обновлять код можно целиком: настройки и контракты при этом не теряются.
  */
-const CODE_VER = 11;
+const CODE_VER = 12;
 
 const SH_SET = 'Настройки';
 const SH_CON = 'Контракты';
@@ -1123,6 +1123,9 @@ function api_(p) {
       case 'inbox': return inbox_();
       case 'inboxDone': return inboxDone_(p.id, p.ok, p.err);
       case 'wlist': return wList_();
+      case 'mklist': return mkList_();
+      case 'mkput': return mkPut_(p.rows);
+      case 'mkset': return mkSet_(p.key, p.patch);
       case 'wadd': return wAdd_(p.row);
       case 'wset': return wSet_(p.id, p.patch || {});
       case 'wdel': return wDel_(p.id);
@@ -1616,4 +1619,59 @@ function wSavePage_(name, html, url) {
   const old = fo.getFilesByName(name); while (old.hasNext()) old.next().setTrashed(true);
   const f = fo.createFile(Utilities.newBlob('<!-- ' + String(url || '').replace(/--/g, '') + ' -->\n' + html, 'text/html', name));
   return f.getUrl();
+}
+
+
+/* ───────────────────────── рынок: победители похожих закупок (v12, 06.12.2026) ─────────────────────────
+ * Лист «Рынок»: строка = компания (kind 'c', key 'c:<ИНН>') или закупка (kind 't', key 't:<номер>').
+ * Данные собирает Claude в браузере Даниила (Контур.Закупки, Руспрофайл) и присылает пачками (mkput).
+ * «Наша работа» и «Заметка» (my, note) правит страница (mkset); mkput их не трогает. */
+const SH_MK = 'Рынок';
+const MK_COLS = ['key', 'kind', 'inn', 'name', 'data', 'my', 'note', 'updated'];
+function mkSheet_() {
+  const ss = ss_(); let sh = ss.getSheetByName(SH_MK);
+  if (!sh) {
+    sh = ss.insertSheet(SH_MK);
+    sh.getRange(1, 1, 1, 8).setValues([['Ключ (не менять)', 'Вид', 'ИНН', 'Название', 'Данные (не менять)', 'Наша работа', 'Заметка', 'Обновлено']]).setFontWeight('bold');
+    sh.setFrozenRows(1); sh.setColumnWidth(4, 320);
+  }
+  return sh;
+}
+function mkList_() {
+  const sh = mkSheet_(), n = sh.getLastRow();
+  if (n < 2) return { ok: true, ver: CODE_VER, rows: [] };
+  const v = sh.getRange(2, 1, n - 1, 8).getDisplayValues();
+  return { ok: true, ver: CODE_VER, rows: v.filter(function (r) { return r[0]; }).map(function (r) {
+    let d = {}; try { d = r[4] ? JSON.parse(r[4]) : {}; } catch (e) { d = {}; }
+    return { key: r[0], kind: r[1], inn: r[2], name: r[3], data: d, my: r[5], note: r[6], updated: r[7] };
+  }) };
+}
+function mkPut_(rows) {
+  if (typeof rows === 'string') { try { rows = JSON.parse(rows); } catch (e) { rows = []; } }
+  if (!rows || !rows.length) return { ok: true, n: 0 };
+  return wLock_(function () {
+    const sh = mkSheet_(), n = sh.getLastRow();
+    const keys = n >= 2 ? sh.getRange(2, 1, n - 1, 1).getValues().map(function (r) { return String(r[0]); }) : [];
+    const at = {}; keys.forEach(function (k, i) { if (k) at[k] = i + 2; });
+    const add = [], t = now_(); let upd = 0;
+    rows.slice(0, 400).forEach(function (r) {
+      if (!r || !r.key) return;
+      const data = JSON.stringify(r.data || {}).slice(0, 49000);
+      const vals = [String(r.key), String(r.kind || ''), String(r.inn || ''), String(r.name || '').slice(0, 300), data];
+      if (at[r.key]) { sh.getRange(at[r.key], 1, 1, 5).setNumberFormat('@').setValues([vals]); sh.getRange(at[r.key], 8).setValue(t); upd++; }
+      else { add.push(vals.concat(['', '', t])); at[r.key] = -1; }
+    });
+    if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 8).setNumberFormat('@').setValues(add);
+    return { ok: true, added: add.length, updated: upd };
+  });
+}
+function mkSet_(key, patch) {
+  return wLock_(function () {
+    const sh = mkSheet_(), n = sh.getLastRow(); if (n < 2) return { ok: false, err: 'Нет такой строки' };
+    const keys = sh.getRange(2, 1, n - 1, 1).getValues().map(function (r) { return String(r[0]); });
+    const i = keys.indexOf(String(key)); if (i < 0) return { ok: false, err: 'Нет такой строки' };
+    if (patch && patch.my !== undefined) sh.getRange(i + 2, 6).setValue(String(patch.my).slice(0, 100));
+    if (patch && patch.note !== undefined) sh.getRange(i + 2, 7).setValue(String(patch.note).slice(0, 3000));
+    return { ok: true };
+  });
 }
