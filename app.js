@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 36;
+  var VER = 37;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -450,6 +450,9 @@
     '#fdc .wact{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#fdc .wact .btn{height:38px;border-radius:12px;padding:0 14px;font-size:13.5px}',
     '#fdc .wmy{display:flex;gap:6px;flex-wrap:wrap}#fdc .wmy button{height:32px;padding:0 12px;border-radius:10px;font-size:12.5px;font-weight:500;background:var(--card)}#fdc .wmy button.on{background:var(--inv);color:var(--invt)}',
     '#fdc .wc textarea.inp.nt{min-width:0;width:100%}',
+    '#fdc .wtop{cursor:pointer;border-radius:12px;outline:none}#fdc .wtop:focus-visible{box-shadow:0 0 0 2px var(--ink2)}#fdc .wtop .t{display:flex;gap:8px;align-items:flex-start}',
+    '#fdc .wtop .wmt{color:var(--mut);font-weight:550}#fdc .wtop .wgo{margin-left:auto;flex:none;opacity:.45;transform:rotate(180deg);transition:opacity .2s}#fdc .wtop:hover .wgo{opacity:1}',
+    '#fdc .wdt th{white-space:nowrap}#fdc .wdt td small{display:block;font-size:12px;margin-top:2px;line-height:1.35}#fdc .wdt .wgr{color:#3E6B23;font-weight:500}#fdc.dark .wdt .wgr{color:#A9C27E}',
     '#fdc .kpt{width:100%;border-collapse:collapse;font-size:13px}#fdc .kpt th{text-align:left;font-weight:500;color:var(--mut);font-size:12px;padding:6px 6px;border-bottom:1px solid var(--line)}',
     '#fdc .kpt td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:middle}#fdc .kpt td.n{white-space:nowrap;text-align:right}#fdc .kpt input{width:86px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--fld);padding:0 8px;text-align:right}',
     '#fdc .kpt .pos{color:#3E6B23}#fdc .kpt .neg{color:var(--bad)}#fdc.dark .kpt .pos{color:#A9C27E}',
@@ -1565,11 +1568,11 @@
     if (!connected()) { S.pst = S.api ? 'pass' : 'off'; paintPst(); return Promise.resolve(); }
     S.pst = 'load'; paintPst();
     return api('prices').then(function (j) {
-      S.prices = { items: j.items || [], vend: j.vend || [], at: Date.now() }; S.perr = j.vendErr || '';
+      S.prices = { items: j.items || [], vend: j.vend || [], our: j.our || [], at: Date.now() }; S.perr = j.vendErr || ''; S.ourCat = null;
       idbLater('prices', function () { return JSON.stringify(S.prices); });
       buildIdx(); S.pst = 'ok'; paintPst();
       var n = applyPrices();
-      soft();
+      soft(); wSync(); if (S.page === 'win') wView(true);
       if (loud || n) toast(n ? 'Подставлено и обновлено цен: ' + n : 'Цены обновлены');
     }).catch(function (e) { if (e.message !== 'pass') { S.pst = 'err'; S.perr = /Неизвестная команда/.test(e.message) ? OLD_SCRIPT : e.message; paintPst(); if (loud) toast(/Неизвестная/.test(e.message) ? 'Скрипт таблицы старый — обновите Code.gs' : 'Не удалось получить цены'); } });
   }
@@ -1674,19 +1677,59 @@
    * закупка сама уходит в лист «Победители» (wadd). Офисный компьютер (office/check-tenders.ps1) смотрит итоги в ЕИС,
    * таблица записывает победителя, его ИНН, цену контракта и контакты. Здесь — вкладка «Победители» и коммерческое предложение. */
   var W_SHARE = 0.5, W_MIN = 100000;
-  var OUR_ST = ['картоф', 'капуст', 'морков', 'свекл', 'свёкл', 'лук', 'чеснок', 'огур', 'томат', 'помидор', 'кабач', 'баклажан', 'тыкв', 'редис', 'редьк', 'репа', 'дайкон',
-    'зелен', 'укроп', 'петрушк', 'салат', 'шпинат', 'щавел', 'сельдер', 'базилик', 'кинз', 'руккол', 'яблок', 'груш', 'банан', 'апельсин', 'мандарин', 'лимон', 'лайм',
-    'грейпфрут', 'киви', 'виноград', 'слива', 'сливы', 'абрикос', 'персик', 'нектарин', 'ананас', 'гранат', 'хурм', 'арбуз', 'дын', 'клубник', 'черешн', 'вишн', 'малин',
-    'смородин', 'голубик', 'авокадо', 'имбир', 'шампиньон', 'овощ', 'фрукт', 'ягод', 'брокколи', 'топинамбур', 'пастернак', 'перец', 'цитрус', 'зелень'];
-  var NOT_ST = ['сок', 'консерв', 'суш', 'сухофрукт', 'заморож', 'морожен', 'быстрозамор', 'варень', 'пюре', 'джем', 'повидл', 'маринов', 'солен', 'солён', 'квашен',
-    'чипс', 'компот', 'паста', 'пасты', 'молот', 'сироп', 'кетчуп', 'соус', 'напит', 'йогурт', 'творог', 'десерт', 'начинк', 'хлопь', 'кукуруз', 'горош', 'фасол',
-    'сухар', 'печень', 'пирож', 'корм', 'масл', 'семен', 'семечк', 'чай', 'кисел', 'морс', 'приправ', 'специ', 'смес', 'банк', 'икра', 'кислот', 'крахмал', 'морск',
-    'сливк', 'конфитюр', 'цукат', 'мармелад', 'желе', 'зефир', 'пастил', 'вафл', '=нектар', 'молок', 'кефир', '=сыр', 'сырок', 'сырн', 'мясо', 'рыб', 'колбас', 'сосис',
-    'оливк', 'маслин', 'лимонад', 'каш', 'суп', 'борщ', 'щи', 'рагу', 'запеч', 'жарен', 'отвар'];
-  function isOur(name) {
-    var w = norm(name).split(/[^а-яёa-z]+/).filter(Boolean), st = function (L) { return w.some(function (x) { return L.some(function (s) { return s.charAt(0) === '=' ? x === s.slice(1) : x.indexOf(s) === 0; }); }); };
-    return st(OUR_ST) && !st(NOT_ST);
+  /* (VER 37, 06.12.2026) Наши позиции — всё, что продаём: свежие овощи, фрукты и ягоды, зелень, соленья, сухофрукты (шиповник, изюм, курага…),
+   * орехи, заморозка овощей и ягод. Плюс товары из «Документы ФД», у которых там такая категория (S.prices.our, Code.gs ≥ 11).
+   * Порядок проверки (ourGrp): HARD — точно не наше (готовые блюда, сладости, напитки, мясо) → сухофрукты и орехи → «сушёное + фрукт/овощ» →
+   * «солёное/маринованное + овощ» → NOT_ST — переработка → «замороженное + овощ/ягода» → свежее → слова из каталога «Документы ФД». */
+  var OUR_G = { veg: 'овощи', fruit: 'фрукты и ягоды', green: 'зелень', dried: 'сухофрукты', nuts: 'орехи', pickle: 'соленья', frozen: 'заморозка' };
+  var HARD_ST = ['сок', 'соки', 'напит', '=нектар', '=нектары', 'конфет', 'шокол', 'батончик', 'мюсли', 'торт', 'печень', 'пирож', 'кекс', 'халв', 'козинак', 'лукум', 'масл',
+    'паста', 'пасты', 'сироп', 'йогурт', 'творог', '=мороженое', 'мясо', 'мясн', 'рыб', 'колбас', 'сосис', 'корм', 'хлопь', 'каш', 'кисел', 'морс', 'лимонад', 'кетчуп', 'соус',
+    'икра', 'рагу', 'суп', 'борщ', '=щи', 'сливк', 'сливоч', 'молок', 'молоч', 'кефир', '=сыр', 'сырок', 'сырн', 'начинк', 'десерт', 'запеч', 'жарен', 'отвар', 'лечо', 'аджик'];
+  var NOT_ST = ['консерв', 'варень', 'пюре', 'джем', 'повидл', 'чипс', 'компот', 'молот', 'кукуруз', 'горош', 'фасол', 'сухар', 'семен', 'чай', 'приправ', 'специ', 'банк',
+    'кислот', 'крахмал', 'морск', 'конфитюр', 'цукат', 'мармелад', 'желе', 'зефир', 'пастил', 'вафл', 'оливк', 'маслин', 'сушк'];
+  var STRONG_G = { dried: ['сухофрукт', 'изюм', 'кураг', 'чернослив', 'финик', 'инжир', 'шиповник', 'урюк'], nuts: ['орех', 'миндал', 'фундук', 'кешью', 'арахис', 'фисташ', 'пекан', 'кедров', 'макадам', 'семечк'] };
+  var FRESH_G = {
+    green: ['зелен', 'укроп', 'петрушк', 'салат', 'шпинат', 'щавел', 'базилик', 'кинз', 'кориандр', 'руккол', 'айсберг', 'романо', 'розмарин', 'тимьян', 'эстрагон', 'мят'],
+    veg: ['картоф', 'капуст', 'морков', 'свекл', 'лук', 'чеснок', 'огур', 'томат', 'помидор', 'кабач', 'цукини', 'баклажан', 'тыкв', 'редис', 'редьк', '=репа', 'дайкон', 'сельдер',
+      'имбир', 'шампиньон', 'гриб', 'брокколи', 'топинамбур', 'пастернак', 'перец', 'батат', 'хрен', 'спарж', 'патиссон', 'черемш', 'овощ'],
+    fruit: ['яблок', 'груш', 'банан', 'апельсин', 'мандарин', 'лимон', 'лайм', 'грейпфрут', 'киви', 'виноград', 'слив', 'абрикос', 'персик', 'нектарин', 'ананас', 'гранат', 'хурм',
+      'арбуз', 'дын', 'фейхоа', 'манго', 'помело', 'авокадо', 'клубник', 'черешн', 'вишн', 'малин', 'смородин', 'голубик', 'ежевик', 'черник', 'брусник', 'клюкв', 'облепих',
+      'крыжовник', 'земляник', 'ягод', 'фрукт', 'цитрус']
+  };
+  var DRY_ST = ['суш', 'вялен'], PICK_ST = ['солен', 'малосол', 'маринов', 'квашен', 'консерв'], PICK_OK = ['огур', 'томат', 'помидор', 'капуст', 'гриб', 'перец', 'чеснок', 'черемш', 'патиссон', 'шампиньон'];
+  var FRZ_ST = ['заморож', 'быстрозамор', 'морожен'];
+  var GEN_W = ['смесь', 'набор', 'ассорти', 'микс', 'плоды', 'продукт', 'изделия', 'свежий', 'свежая', 'свежие', 'отборный', 'сушеный', 'сушеная', 'сушеные', 'замороженный', 'замороженные', 'тм'];
+  function stHit(w, L) { return w.some(function (x) { return L.some(function (s) { return s.charAt(0) === '=' ? x === s.slice(1) : x.indexOf(s) === 0; }); }); }
+  function freshG(w) { var k = Object.keys(FRESH_G); for (var i = 0; i < k.length; i++) if (stHit(w, FRESH_G[k[i]])) return k[i]; return ''; }
+  function catG(c) { c = norm(c); return /^сухофрук/.test(c) ? 'dried' : /^орех/.test(c) ? 'nuts' : /солен/.test(c) ? 'pickle' : /замор/.test(c) ? 'frozen' : /^зелен/.test(c) ? 'green' : /^фрукт|^ягод/.test(c) ? 'fruit' : 'veg'; }
+  /* слова из каталога «Документы ФД»: первое значимое слово названия товара наших категорий → основа слова и группа */
+  function ourCat() {
+    var P = S.prices && S.prices.our; if (!P || !P.length) return [];
+    if (S.ourCat && S.ourCat.src === P) return S.ourCat.l;
+    var seen = {}, l = [];
+    P.forEach(function (o) {
+      var w = norm(o.n).split(/[^а-яa-z]+/).filter(function (x) { return x.length >= 4 && GEN_W.indexOf(x) < 0; })[0]; if (!w) return;
+      var st = w.slice(0, Math.min(7, Math.max(4, w.length - 2)));
+      if (seen[st] || stHit([st], HARD_ST) || stHit([st], NOT_ST)) return;
+      seen[st] = 1; l.push([st, catG(o.c)]);
+    });
+    S.ourCat = { src: P, l: l }; return l;
   }
+  function ourGrp(name) {
+    var w = norm(name).split(/[^а-яa-z]+/).filter(Boolean); if (!w.length || stHit(w, HARD_ST)) return '';
+    if (stHit(w, STRONG_G.dried)) return 'dried';
+    if (stHit(w, STRONG_G.nuts)) return 'nuts';
+    var f = freshG(w);
+    if (f && f !== 'green' && stHit(w, DRY_ST)) return 'dried';
+    if (stHit(w, PICK_ST) && stHit(w, PICK_OK)) return 'pickle';
+    if (stHit(w, NOT_ST)) return '';
+    if (f && stHit(w, FRZ_ST)) return 'frozen';
+    if (f) return f;
+    var c = ourCat().filter(function (x) { return w.some(function (y) { return y.indexOf(x[0]) === 0; }); })[0];
+    return c ? c[1] : '';
+  }
+  function isOur(name) { return !!ourGrp(name); }
+  function ourGroups(items) { var g = {}; (items || []).forEach(function (it) { var k = ourGrp(it.name); if (k) g[k] = 1; }); return Object.keys(OUR_G).filter(function (k) { return g[k]; }).map(function (k) { return OUR_G[k]; }); }
   function vegOf(d) {
     var all = 0, sum = 0, its = [];
     (d.items || []).forEach(function (it) {
@@ -1702,19 +1745,35 @@
     if (!f) return '';
     var m = String(f.v).match(/\d{2}\.\d{2}\.\d{4}/g); return m ? m[m.length - 1] : '';
   }
+  var W_SIG = 'v37';   /* поменять — все закупки заново уйдут в лист «Победители» (например, если в sum добавились поля) */
+  function wFacts(d) {
+    return ((d.info && d.info.facts) || []).filter(function (f) { return f && f.k && f.v; }).slice(0, 24).map(function (f) { var v = String(f.v); return { k: String(f.k).slice(0, 80), v: v.length > 240 ? v.slice(0, 237) + '…' : v }; });
+  }
   function wRowOf(d) {
-    var v = vegOf(d), its = d.items || [], txt = JSON.stringify(d.info || {});
-    var other = its.filter(function (it) { return !isOur(it.name); }).map(function (it) { return { name: it.name, sum: Math.round((num(it.quantity) || 0) * (num(it.unit_price) || 0)) }; })
-      .sort(function (a, b) { return b.sum - a.sum; }).slice(0, 8);
+    var v = vegOf(d), its = d.items || [], txt = JSON.stringify(d.info || {}), I = d.info || {};
+    var other = its.filter(function (it) { return !isOur(it.name); }).map(function (it) { return { name: it.name, qty: num(it.quantity), unit: it.unit || '', price: num(it.unit_price), sum: Math.round((num(it.quantity) || 0) * (num(it.unit_price) || 0)) }; })
+      .sort(function (a, b) { return b.sum - a.sum; });
+    var nOther = other.length; other = other.slice(0, 40);
     return {
       id: d.number, title: d.title || '', customer: d.customer || '', nmck: num(d.nmck) || Math.round(v.all * 100) / 100, ourSum: Math.round(v.sum), share: Math.round(v.share * 1000) / 10, resDate: resDateOf(d),
       sum: {
-        deadline: d.deadline || '', url: d.url || '', term: termOf(d) ? termOf(d).full : '', n: its.length, other: other,
+        deadline: d.deadline || '', url: d.url || '', term: termOf(d) ? termOf(d).full : '', n: its.length, other: other, nOther: nOther, v: W_SIG,
+        facts: wFacts(d), summary: String(I.summary || '').slice(0, 1200), verdict: I.verdict && I.verdict.text ? { level: I.verdict.level || '', text: String(I.verdict.text).slice(0, 600) } : null,
+        flags: (I.flags || []).filter(function (f) { return f && f.title; }).slice(0, 12).map(function (f) { return { level: f.level || 'yellow', title: String(f.title).slice(0, 200), why: String(f.why || '').slice(0, 400) }; }),
         smp: /субподряд|соисполнител|ч\.\s*5\s*ст\.\s*30/i.test(txt),
         points: points(d).map(function (p) { return p.address || ''; }).filter(Boolean).slice(0, 12),
-        items: v.items.map(function (it) { return { name: it.name, qty: num(it.quantity), unit: it.unit || '', price: num(it.unit_price), buy: it.purchase_price === null || it.purchase_price === undefined ? null : num(it.purchase_price) }; })
+        items: v.items.map(function (it) { return { name: it.name, g: ourGrp(it.name), qty: num(it.quantity), unit: it.unit || '', price: num(it.unit_price), spec: String(it.spec || '').slice(0, 300), buy: it.purchase_price === null || it.purchase_price === undefined ? null : num(it.purchase_price) }; })
       }
     };
+  }
+  /* ячейка листа держит ~49 000 знаков: лишнее срезаем по очереди, чтобы JSON не обрезался посередине */
+  function wFit(row) {
+    var m = row.sum, len = function () { return JSON.stringify(row).length; };
+    if (len() > 45000) m.items.forEach(function (it) { it.spec = ''; });
+    while (len() > 45000 && m.other.length) m.other.pop();
+    if (len() > 45000) { m.facts = []; m.flags = []; m.summary = ''; }
+    while (len() > 45000 && m.items.length > 1) m.items.pop();
+    return row;
   }
   var WNO = 'fdc-wno-v1';
   function wNo() { try { return JSON.parse(ls(WNO) || '{}') || {}; } catch (e) { return {}; } }
@@ -1724,9 +1783,9 @@
     var no = wNo();
     Object.keys(S.db).forEach(function (k) {
       var d = S.db[k]; if (!d || !d.items || no[k] || !wWant(d)) return;
-      var row = wRowOf(d), sig = JSON.stringify(row.sum.items) + row.resDate, have = S.win[k];
+      var row = wFit(wRowOf(d)), sig = W_SIG + JSON.stringify(row.sum.items) + row.resDate, have = S.win[k];
       if (have && have._sig === sig) return;
-      if (have && JSON.stringify((have.sum || {}).items || []) + have.resDate === sig) { have._sig = sig; return; }
+      if (have && ((have.sum || {}).v || '') + JSON.stringify((have.sum || {}).items || []) + have.resDate === sig) { have._sig = sig; return; }
       api('wadd', { row: row }).then(function (j) { if (j.row) { j.row._sig = sig; S.win[k] = j.row; navSync(); if (S.page === 'win') wView(true); } }).catch(function () { /* пусто */ });
       S.win[k] = Object.assign(have || {}, { _sig: sig });
     });
@@ -1785,7 +1844,7 @@
     main.innerHTML = '<div class="pg"' + (quiet ? ' style="animation:none"' : '') + '><div class="w">' +
       '<div class="bar" style="margin-top:28px"><h2>Победители <span class="mut">' + rows.length + '</span></h2>' +
       (rows.length > 4 ? '<label class="find">' + IC.find + '<input class="inp" data-wq placeholder="Поиск: закупка, заказчик, победитель, ИНН" value="' + esc(S.wq || '') + '"></label>' : '') + '</div>' + off +
-      '<p class="mut sm" style="margin:0 0 14px">Сюда сами попадают закупки, где наши позиции (овощи, фрукты, зелень) — до ' + Math.round(W_SHARE * 100) + '% контракта и от ' + rub(W_MIN) + '. После итогов офисный компьютер найдёт победителя, его цену и контакты — останется отправить ему предложение. Любую закупку можно добавить кнопкой в расчёте.</p>' +
+      '<p class="mut sm" style="margin:0 0 14px">Сюда сами попадают закупки, где наши позиции (овощи, фрукты, ягоды, зелень, соленья, сухофрукты, орехи, заморозка' + (S.prices && S.prices.our && S.prices.our.length ? ' и ещё ' + S.prices.our.length + ' ' + plural(S.prices.our.length, 'товар', 'товара', 'товаров') + ' из «Документы ФД»' : '') + ') — до ' + Math.round(W_SHARE * 100) + '% контракта и от ' + rub(W_MIN) + '. После итогов офисный компьютер найдёт победителя, его цену и контакты — останется отправить ему предложение. Любую закупку можно добавить кнопкой в расчёте.</p>' +
       (rows.length ? '<div class="hst">' + chip('', 'Все', cnt.all) + chip('wait', 'Ждём итоги', cnt.wait) + chip('win', 'Есть победитель', cnt.win) + chip('wr', 'Написали', cnt.wr) + chip('deal', 'Договорились', cnt.deal) + '</div>' : '') +
       '<div class="wl">' + (list.length ? list.map(wCardHtml).join('') : '<div class="empty">' + (rows.length ? 'Ничего не нашлось' : 'Пока пусто. Закупки появятся, когда вы загрузите на сайт контракты с небольшой долей овощей.') + '</div>') + '</div>' +
       (connected() && !S.wOld ? '<div style="margin-top:22px;text-align:center"><button class="btn gh" data-wre>Обновить</button></div>' : '') + '</div></div>';
@@ -1795,26 +1854,83 @@
     $$('[data-wcard]', main).forEach(function (el) { wCardBind(el, S.win[el.getAttribute('data-wcard')]); });
     fpWatch(null, '', '', null); stSet(null);
   }
-  function wCardHtml(r, i) {
-    var s = r.sum || {}, res = r.res || {}, its = s.items || [], log = (res.log || [])[0] || '';
-    var dl = r.resDate ? 'итоги ' + r.resDate : '';
-    var win = r.winner ? '<div class="wwin"><b>' + esc(r.winner) + '</b>' +
+  /* дата из условий закупки: торги (аукцион), итоги, способ */
+  function wFact(r, re) { var f = ((r.sum || {}).facts || []).filter(function (x) { return re.test(x.k); })[0]; return f ? String(f.v) : ''; }
+  function wDay(v) { var m = String(v || '').match(/\d{2}\.\d{2}\.\d{4}(?:[ ,]+\d{2}:\d{2})?/); return m ? m[0].replace(/\s*,?\s+/, ', ') : ''; }
+  function wTorgi(r) { return wDay(wFact(r, /торг|аукцион|проведени|подачи предложений/i)); }
+  function wMethod(r) {
+    var m = norm(wFact(r, /способ/i) + ' ' + (r.title || ''));
+    return /аукцион/.test(m) ? 'Аукцион' : /котиров/.test(m) ? 'Котировки' : /конкурс/.test(m) ? 'Конкурс' : /запрос цен/.test(m) ? 'Запрос цен' : /единствен/.test(m) ? 'Ед. поставщик' : '';
+  }
+  function wEis(r) { var u = (r.sum || {}).url; return u && /^https?:/.test(u) ? u : 'https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=' + encodeURIComponent(r.id); }
+  function wWinHtml(r) {
+    var res = r.res || {};
+    return r.winner ? '<div class="wwin"><b>' + esc(r.winner) + '</b>' +
       '<span>' + (r.inn ? 'ИНН <a href="https://www.rusprofile.ru/search?query=' + esc(r.inn) + '" target="_blank" rel="noopener">' + esc(r.inn) + '</a> · ' : '') +
       (num(r.price) ? 'контракт ' + rub(num(r.price)) + (num(r.cut) !== null && r.cut !== '' ? ' (−' + fnum(num(r.cut), 1) + '%)' : '') : 'цена контракта неизвестна') + '</span>' +
       ((r.phone || r.email) ? '<span>' + (r.phone ? '<a href="tel:' + esc(String(r.phone).replace(/[^\d+]/g, '')) + '">' + esc(r.phone) + '</a>' : '') + (r.phone && r.email ? ' · ' : '') + (r.email ? '<a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>' : '') + '</span>' :
         (r.inn ? '<span class="mut">Контактов в ЕИС нет — <a href="https://www.rusprofile.ru/search?query=' + esc(r.inn) + '" target="_blank" rel="noopener">найти по ИНН</a></span>' : '')) +
       (res.manual ? '<span class="mut">вписано вручную</span>' : res.contract ? '<span class="mut">из карточки контракта' + (res.contract.date ? ' от ' + esc(res.contract.date) : '') + '</span>' : res.proto ? '<span class="mut">из протокола итогов, контракт ещё не опубликован</span>' : '') + '</div>' : '';
+  }
+  function wCardHtml(r, i) {
+    var s = r.sum || {}, res = r.res || {}, its = s.items || [], log = (res.log || [])[0] || '';
+    var dl = r.resDate ? 'итоги ' + r.resDate : '', tg = wTorgi(r), mt = wMethod(r);
+    var win = wWinHtml(r);
     return '<div class="wc" data-wcard="' + esc(r.id) + '" style="animation-delay:' + Math.min((i || 0) * 35, 350) + 'ms">' +
-      '<div><div class="t">' + esc(r.title || 'Закупка ' + r.id) + '</div><div class="c">' + esc(r.customer || '') + ' · <a href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=' + esc(r.id) + '" target="_blank" rel="noopener">№ ' + esc(r.id) + '</a></div></div>' +
+      '<div class="wtop" data-wmore role="button" tabindex="0" title="Подробнее о закупке"><div class="t"><span>' + (mt ? '<span class="wmt">' + esc(mt) + ' · </span>' : '') + esc(r.title || 'Закупка ' + r.id) + '</span><span class="wgo">' + IC.back + '</span></div><div class="c">' + esc(r.customer || '') + ' · <a href="' + esc(wEis(r)) + '" target="_blank" rel="noopener">№ ' + esc(r.id) + '</a></div></div>' +
       '<div class="ps"><span class="pill veg">Наши: ' + rub(num(r.ourSum) || 0) + ' · ' + fnum(num(r.share) || 0, 1) + '%</span><span class="pill">НМЦК ' + rub(num(r.nmck) || 0) + '</span>' +
-      (dl ? '<span class="pill">' + esc(dl) + '</span>' : '') + '<span class="pill' + (r.winner ? ' ok' : '') + '">' + esc(r.stage || 'ждём итоги') + '</span>' + (s.smp ? '<span class="pill soon" title="Победитель (если он не малый бизнес) обязан привлечь субподрядчиков из малого бизнеса">нужны СМП-субподрядчики</span>' : '') + '</div>' +
+      (tg ? '<span class="pill">торги ' + esc(tg) + '</span>' : '') + (dl ? '<span class="pill">' + esc(dl) + '</span>' : '') + '<span class="pill' + (r.winner ? ' ok' : '') + '">' + esc(r.stage || 'ждём итоги') + '</span>' + (s.smp ? '<span class="pill soon" title="Победитель (если он не малый бизнес) обязан привлечь субподрядчиков из малого бизнеса">нужны СМП-субподрядчики</span>' : '') + '</div>' +
       '<div class="mut sm">' + its.slice(0, 6).map(function (it) { return esc(it.name) + ' ' + qty(it.qty) + ' ' + esc(it.unit); }).join(' · ') + (its.length > 6 ? ' · ещё ' + (its.length - 6) : '') + '</div>' +
       win + (log && !r.winner ? '<div class="mut sm">' + esc(log) + '</div>' : '') +
-      '<div class="wact"><button class="btn pri" data-kp>' + IC.cp + 'Предложение</button><button class="btn sec" data-wed>' + (r.winner ? 'Изменить' : 'Вписать победителя') + '</button>' +
+      '<div class="wact"><button class="btn pri" data-kp>' + IC.cp + 'Предложение</button><button class="btn sec" data-wmore>Подробнее</button><button class="btn sec" data-wed>' + (r.winner ? 'Изменить' : 'Вписать победителя') + '</button>' +
       (S.db[r.id] ? '<button class="btn gh" data-wopen>Расчёт</button>' : '') + (res.page ? '<a class="btn gh" href="' + esc(res.page) + '" target="_blank" rel="noopener">Страница ЕИС</a>' : '') +
       '<button class="btn gh" data-wdel title="Убрать из списка">' + IC.del + '</button></div>' +
       '<div class="wmy">' + WMY.map(function (m) { return '<button data-my="' + esc(m[0]) + '" class="' + ((r.my || '') === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>' +
       '<textarea class="inp nt" data-wnote rows="1" placeholder="Заметка: с кем говорили, что ответили…">' + esc(r.note || '') + '</textarea></div>';
+  }
+  /* ───────── окно «Подробнее» о закупке (VER 37) ───────── */
+  function wDetail(r) {
+    var s = r.sum || {}, its = s.items || [], oth = s.other || [], dl = deadline(s.deadline), tg = wTorgi(r), mt = wMethod(r), cd = S.db[r.id];
+    var nm = num(r.nmck) || 0, pc = num(r.price), fl = (s.flags || []).slice().sort(function (a, b) { var o = { red: 0, yellow: 1, green: 2 }; return (o[a.level] || 1) - (o[b.level] || 1); });
+    var buyOf = function (it) { var ci = cd && (cd.items || []).filter(function (y) { return y.name === it.name && y.purchase_price !== null && y.purchase_price !== undefined; })[0]; return ci ? num(ci.purchase_price) : it.buy; };
+    var when = [
+      ['Подача заявок до', dl ? dl.full + (dl.txt ? ' · ' + dl.txt : '') : wDay(wFact(r, /подач/i))],
+      [mt === 'Аукцион' ? 'Аукцион (торги)' : 'Торги', tg || (mt === 'Котировки' ? 'без торгов — побеждает самая низкая цена заявки' : '')],
+      ['Подведение итогов', r.resDate || wDay(wFact(r, /итог/i))],
+      ['Контракт действует до', s.term || '']
+    ].filter(function (x) { return x[1]; });
+    var tot = { buy: 0, bk: 0 };
+    var rows = its.map(function (it) {
+      var q = num(it.qty) || 0, p = wPriceOf(r, it), b = buyOf(it); if (b !== null && b !== undefined) { tot.buy += b * q; tot.bk++; }
+      return '<tr><td><b>' + esc(it.name) + '</b>' + (it.g && OUR_G[it.g] ? '<small class="wgr">' + esc(OUR_G[it.g]) + '</small>' : '') + (it.spec ? '<small class="mut">' + esc(it.spec) + '</small>' : '') + '</td>' +
+        '<td class="n">' + qty(q) + ' ' + esc(it.unit) + '</td><td class="n">' + rubk(num(it.price) || 0) + '</td><td class="n hm" title="' + esc(p.how) + '">' + rubk(p.v) + '</td>' +
+        '<td class="n">' + rub((num(it.price) || 0) * q) + '</td><td class="n hm">' + (b === null || b === undefined ? '<span class="mut">нет</span>' : rubk(b)) + '</td></tr>';
+    }).join('');
+    var nO = s.nOther || oth.length;
+    var other = oth.length ? '<div class="h3">Остальное в закупке (не наше) · ' + nO + ' ' + plural(nO, 'позиция', 'позиции', 'позиций') + '</div><div class="kpw"><table class="kpt"><thead><tr><th>Позиция</th><th class="n">Кол-во</th><th class="n hm">Цена</th><th class="n">Сумма</th></tr></thead><tbody>' +
+      oth.map(function (x) { return '<tr><td>' + esc(x.name) + '</td><td class="n">' + (x.qty ? qty(x.qty) + ' ' + esc(x.unit || '') : '') + '</td><td class="n hm">' + (x.price ? rubk(x.price) : '') + '</td><td class="n">' + rub(x.sum || 0) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' + (nO > oth.length ? '<p class="mut sm">Показаны самые крупные ' + oth.length + ' из ' + nO + '.</p>' : '') : '';
+    var pts = s.points || [];
+    var html = '<div class="hd"><div class="tx"><h2>' + esc(r.title || 'Закупка ' + r.id) + '</h2><div class="mut sm" style="margin-top:4px">' + esc(r.customer || '') + ' · <a class="lnk" href="' + esc(wEis(r)) + '" target="_blank" rel="noopener">№ ' + esc(r.id) + ' в ЕИС ↗</a></div></div><button class="ib" data-x>' + IC.x + '</button></div><div class="bd">' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (mt ? '<span class="pill">' + esc(mt) + '</span>' : '') + '<span class="pill' + (r.winner ? ' ok' : '') + '">' + esc(r.stage || 'ждём итоги') + '</span>' + (s.smp ? '<span class="pill soon">нужны СМП-субподрядчики</span>' : '') + (r.my ? '<span class="pill">' + esc(r.my) + '</span>' : '') + '</div>' +
+      (when.length ? '<div class="h3">Сроки</div><div class="facts">' + when.map(function (x) { return '<div class="fact"><small>' + esc(x[0]) + '</small><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' : '') +
+      '<div class="h3">Деньги</div><div class="facts"><div class="fact"><small>НМЦК всей закупки</small><span>' + rub(nm) + '</span></div>' +
+      '<div class="fact"><small>Наши позиции (по НМЦК)</small><span>' + rub(num(r.ourSum) || 0) + ' · ' + fnum(num(r.share) || 0, 1) + '%</span></div>' +
+      (pc ? '<div class="fact"><small>Цена контракта у победителя</small><span>' + rub(pc) + (num(r.cut) ? ' · −' + fnum(num(r.cut), 1) + '%' : '') + '</span></div>' : '') +
+      (tot.bk ? '<div class="fact"><small>Наша закупка этих позиций</small><span>' + rub(tot.buy) + (tot.bk < its.length ? ' (' + tot.bk + ' из ' + its.length + ')' : '') + '</span></div>' : '') + '</div>' +
+      (r.winner ? '<div class="h3">Победитель</div>' + wWinHtml(r) : '') +
+      (s.verdict ? '<div class="h3">Вывод по закупке</div><div class="vdb ' + esc(s.verdict.level) + '"><div>' + esc(s.verdict.text) + '</div></div>' : '') + (s.summary ? '<div class="sum">' + esc(s.summary) + '</div>' : '') +
+      '<div class="h3">Наши позиции · ' + its.length + ' из ' + (s.n || its.length) + '</div><div class="kpw"><table class="kpt wdt"><thead><tr><th>Позиция</th><th class="n">Кол-во</th><th class="n">НМЦК за ед.</th><th class="n hm">У победителя</th><th class="n">Сумма</th><th class="n hm">Закупка</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<p class="mut sm">«У победителя» — цена после снижения: точная из контракта, если таблица её нашла, иначе НМЦК минус процент снижения.</p>' +
+      other +
+      (fl.length ? '<div class="h3">Подводные камни</div>' + fl.map(function (f) { return '<div class="flag ' + esc(f.level) + '"><i></i><b>' + esc(f.title) + '</b>' + (f.why ? '<div>' + esc(f.why) + '</div>' : '') + '</div>'; }).join('') : '') +
+      (pts.length ? '<div class="h3">Куда возить · ' + pts.length + '</div><div class="pts">' + pts.map(function (a, j) { return '<div class="pt"><span class="no">' + (j + 1) + '</span><b>' + esc(a) + '</b><a href="https://yandex.ru/maps/?text=' + encodeURIComponent(a) + '" target="_blank" rel="noopener">Яндекс Карты ↗</a></div>'; }).join('') + '</div>' : '') +
+      ((s.facts || []).length ? '<div class="h3">Все условия</div><div class="facts">' + s.facts.map(function (f) { return '<div class="fact"><small>' + esc(f.k) + '</small><span>' + esc(f.v) + '</span></div>'; }).join('') + '</div>' :
+        '<div class="note info" style="margin-top:18px"><span>' + (cd ? 'Полные условия появятся через минуту — сайт дописывает их в таблицу.' : 'Расчёт этой закупки уже удалён с сайта, поэтому полных условий здесь нет. Остальное — на странице закупки в ЕИС.') + '</span></div>') +
+      '</div><div class="ft"><a class="btn gh" href="' + esc(wEis(r)) + '" target="_blank" rel="noopener">Открыть в ЕИС</a>' + (cd ? '<button class="btn gh" data-dopen>Расчёт</button>' : '') + '<span style="flex:1"></span><button class="btn pri" data-dkp>' + IC.cp + 'Предложение</button></div>';
+    var sh = sheet(html); $('.sh', sh.el).classList.add('wide');
+    $('[data-dkp]', sh.el).onclick = function () { sh.close(); kpDlg(r); };
+    var o = $('[data-dopen]', sh.el); if (o) o.onclick = function () { sh.close(); go(r.id); };
   }
   function wPatch(r, p, msg) {
     Object.keys(p).forEach(function (k) { r[k] = p[k]; });
@@ -1823,6 +1939,10 @@
   function wCardBind(el, r) {
     if (!r) return;
     $('[data-kp]', el).onclick = function () { kpDlg(r); };
+    $$('[data-wmore]', el).forEach(function (b) {
+      b.onclick = function (e) { if (e.target.closest('a')) return; wDetail(r); };
+      b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); wDetail(r); } };
+    });
     $('[data-wed]', el).onclick = function () { wEditDlg(r); };
     var o = $('[data-wopen]', el); if (o) o.onclick = function () { go(r.id); };
     $('[data-wdel]', el).onclick = function () {
@@ -1916,13 +2036,14 @@
   function kpText(r, rows, c, T) {
     var s = r.sum || {}, L = [], pts = (s.points || []).slice(0, 4), short = function (t) { return String(t || '').replace(/^(Государственное|Муниципальное)[^«"]*/i, '').trim() || t; };
     var n = function (v) { return fnum(v, 2).replace(/,00$/, ''); };
-    L.push('Тема: Овощи и фрукты по контракту № ' + (r.reestr || r.id) + ' — ' + short(r.customer));
+    var G = ourGroups(rows), gl = G.length ? (G.length > 1 ? G.slice(0, -1).join(', ') + ' и ' + G[G.length - 1] : G[0]) : 'овощи и фрукты';
+    L.push('Тема: ' + gl.charAt(0).toUpperCase() + gl.slice(1) + ' по контракту № ' + (r.reestr || r.id) + ' — ' + short(r.customer));
     L.push('');
     L.push('Здравствуйте!');
     L.push('');
     L.push((r.winner ? 'Поздравляем с победой в закупке № ' : 'Пишем по закупке № ') + r.id + ' «' + (r.title || '') + '»' + (r.customer ? ' (' + r.customer + ')' : '') + '.');
     L.push('');
-    L.push('Мы — «Фруктовый Дом» (frudom.ru), поставщик свежих овощей и фруктов в Москве и области. Предлагаем взять на себя поставку овощей и фруктов по этому контракту — ' + rows.length + ' ' + (rows.length === 1 ? 'позиция' : rows.length < 5 ? 'позиции' : 'позиций') + ':');
+    L.push('Мы — «Фруктовый Дом» (frudom.ru), поставщик овощей, фруктов, зелени, сухофруктов и орехов в Москве и области. Предлагаем взять на себя поставку по этому контракту (' + gl + ') — ' + rows.length + ' ' + (rows.length === 1 ? 'позиция' : rows.length < 5 ? 'позиции' : 'позиций') + ':');
     L.push('');
     rows.forEach(function (x, i) { L.push((i + 1) + '. ' + x.name + ' — ' + qty(x.qty) + ' ' + x.unit + ' — ' + n(x.mine) + ' ₽ (в контракте ' + n(x.their) + ' ₽)'); });
     L.push('');
