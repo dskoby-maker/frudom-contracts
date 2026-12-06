@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 40;
+  var VER = 41;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -3034,7 +3034,7 @@
       var k = mkK(t) || 1, its = t.items || [];
       if (its.length) {
         var each = t.noSum ? (mkPc(t) || num(t.nmck) || 0) / its.length : 0;
-        its.forEach(function (x) { var sm = t.noSum ? each : (num(x[4]) || (num(x[1]) || 0) * (num(x[3]) || 0)) * k; if (!(sm > 0)) return; var c = mkCat(x[0]); sum[c] = (sum[c] || 0) + sm; tot += sm; var nm = names[c] = names[c] || {}; var kk = String(x[0]).split(/[,(]/)[0].trim().slice(0, 60); nm[kk] = (nm[kk] || 0) + sm; });
+        its.forEach(function (x) { var sm = t.noSum ? each : (num(x[4]) || (num(x[1]) || 0) * (num(x[3]) || 0)) * k; if (!(sm > 0)) return; var c = mkCat(x[0]); sum[c] = (sum[c] || 0) + sm; tot += sm; var nm = names[c] = names[c] || {}; var kk = String(x[0]).split(/\s*\(|,\s/)[0].trim().slice(0, 60); nm[kk] = (nm[kk] || 0) + sm; });
         /* часть позиций за пределами первых 150 — добавляем остаток контракта пропорционально уже найденному */
       } else {
         var pc = mkPc(t) || num(t.nmck) || 0; if (!pc) return;
