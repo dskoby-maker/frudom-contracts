@@ -23,7 +23,7 @@
     'продукты питания, пищевые продукты, продовольственные товары',
     '01.13, 01.21, 01.22, 01.23, 01.24, 01.25, 10.31, 10.39'
   ];
-  var MAX_DETAIL = window.__fdcMax || 200, PAUSE = 1200;
+  var MAX_DETAIL = window.__fdcMax || 800, PAUSE = 1200;
   var known = {}; (window.__fdcKnown || []).forEach(function (k) { known[String(k)] = 1; });
   var b64u = function (u8) { var s = '', i; for (i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
   var unb64u = function (s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
