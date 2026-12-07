@@ -3008,6 +3008,12 @@
     return gzPack(ids).then(function (z) { location.href = 'https://zakupki.kontur.ru/robots.txt#fdck=' + z; return ids.length; });
   };
   window.fdcPickReady = function () { return !!(S.pk || S.pkErr); };
+  /* для Claude: короткий итог для сообщения Даниилу — новые сегодня с нашими позициями, крупные сверху */
+  window.fdcPickToday = function () {
+    var t = new Date().toISOString().slice(0, 10), L = S.pk ? Object.keys(S.pk.t).map(function (k) { return S.pk.t[k]; }) : [];
+    var nw = L.filter(function (r) { return r.found === t && !r.my && pkOur(r) && (r.left === null || r.left > 0); }).sort(function (a, b) { return (num(b.ourSum) || 0) - (num(a.ourSum) || 0); });
+    return JSON.stringify({ всего: L.length, новых: nw.length, recv: window.__fdcRecv || null, top: nw.slice(0, 8).map(function (r) { return [pkTitle(r), mkShort(r.c || ''), r.nmck, r.ourSum, r.share, pkDl(r)]; }) });
+  };
   function pkTitle(r) { var h = r.how || ''; return (h ? h.charAt(0).toUpperCase() + h.slice(1) + ' · ' : '') + (r.t || r.id); }
   function pkLeft(r) {
     if (r.left === null) return '';
