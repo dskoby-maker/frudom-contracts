@@ -56,7 +56,8 @@
   }
   function pick(t, re) { var m = t.match(re); return m ? m[1].trim() : ''; }
   async function detail(row) {
-    var h = await (await fetch('/' + encodeURIComponent(row.id))).text();
+    var path = '/' + encodeURIComponent(row.id); try { path = new URL(row.url).pathname || path; } catch (e) { /* пусто */ } /* у коммерческих адрес не равен номеру (/IS93411163) */
+    var h = await (await fetch(path)).text();
     var d = new DOMParser().parseFromString(h, 'text/html');
     var items = [], tb = d.querySelector('table.tender-values-table');
     if (tb) [].slice.call(tb.rows).forEach(function (tr) {
