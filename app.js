@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 43;
+  var VER = 44;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -458,6 +458,7 @@
     '#fdc .mkn{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 6px}#fdc .mkn small{display:block;font-size:11.5px;color:var(--mut)}#fdc .mkn b{font-size:14px;font-weight:600}#fdc .mkn em,#fdc .mkt em{font-style:normal;font-weight:500;color:var(--mut);font-size:12px}',
     '#fdc .mkcn{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#fdc .mkcn a{padding:5px 10px;border-radius:9px;background:var(--bg);color:var(--ink);font-size:13px;text-decoration:none}#fdc .mkcn a:hover{text-decoration:underline}#fdc .mkcn.big a{font-size:14.5px;padding:8px 12px}',
     '#fdc tr.mko td{background:rgba(110,140,60,.12)}',
+    '#fdc .pkf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}#fdc .pkf .sp{flex:1}#fdc .pkb{height:30px;padding:0 12px;border-radius:20px;font-size:12.5px;font-weight:600;background:var(--sf,var(--card));border:1px solid var(--gb,transparent);color:var(--ink)}#fdc .pkb.on{background:var(--inv);color:var(--invt);border-color:transparent}#fdc .tabb a{font-size:10.5px}',
     '#fdc .mkit .mkq{display:none}#fdc .mkit td.w b{font-weight:650}@media(max-width:600px){#fdc .mkit .q,#fdc .mkit .sm{display:none}#fdc .mkit .mkq{display:block;color:var(--mut);font-size:12px}#fdc .mkit th{font-size:11.5px;line-height:1.2}}',
     '#fdc .mkpw{margin:8px 0 6px}#fdc .mkpt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:6px}#fdc .mkpt>b{font-size:13.5px;font-weight:650;margin-right:2px}',
     '#fdc .mkpc{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink2);white-space:nowrap}#fdc .mkpc u,#fdc .mkpr u{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;text-decoration:none}#fdc .mkpc.our{font-weight:650;color:var(--ink)}',
@@ -552,7 +553,7 @@
     '#fdc .drop b{font-size:24px;font-weight:700;letter-spacing:-.8px;line-height:1.15}#fdc .drop .mut{font-size:13px}',
     '#fdc .drop .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}#fdc .drop .row .btn{width:100%;padding:0 12px}#fdc .drop .btn.sec{background:var(--card)}',
     '#fdc .aihome{justify-content:flex-start}',
-    '#fdc .tabb{display:grid;position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));z-index:44;transform:translateX(-50%);width:calc(100% - 40px);max-width:420px;grid-template-columns:repeat(4,1fr);gap:4px;padding:6px;border-radius:32px;background:var(--glass);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);border:1px solid rgba(255,255,255,.65);box-shadow:0 14px 32px rgba(0,0,0,.12);transition:transform .45s var(--e),opacity .3s}',
+    '#fdc .tabb{display:grid;position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));z-index:44;transform:translateX(-50%);width:calc(100% - 40px);max-width:420px;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px;border-radius:32px;background:var(--glass);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);border:1px solid rgba(255,255,255,.65);box-shadow:0 14px 32px rgba(0,0,0,.12);transition:transform .45s var(--e),opacity .3s}',
     '#fdc.dark .tabb{border-color:var(--gb);box-shadow:0 14px 32px rgba(0,0,0,.4)}',
     '#fdc .tabb a{position:relative;min-height:48px;border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--tab);text-decoration:none;transition:background .22s,color .22s,transform .12s}',
     '#fdc .tabb a.on{background:var(--tabon);color:var(--tabont)}#fdc .tabb a:active{transform:scale(.95)}',
@@ -1597,6 +1598,7 @@
   function soft() {
     if (S.page === 'hist') return histView(true);
     if (S.page === 'mk') return mkView(true);
+    if (S.page === 'pick') return pkView(true);
     if (S.page === 'win') return wView(true);
     if (!S.cur) return home(true);
     var a = document.activeElement, M = $('#fdc-main');
@@ -1638,7 +1640,9 @@
     return ch;
   }
   function navSync() {
-    var pg = S.page === 'hist' ? 'history' : S.page === 'win' ? 'win' : S.page === 'mk' ? 'market' : '';
+    var pg = S.page === 'hist' ? 'history' : S.page === 'win' ? 'win' : S.page === 'mk' ? 'market' : S.page === 'pick' ? 'pick' : '';
+    var pnN = S.pk ? Object.keys(S.pk.t).filter(function (k) { var r = S.pk.t[k]; return !r.my && pkOur(r) && (r.left === null || r.left > 0) && (r.share === null || (num(r.share) || 0) >= 20 || (num(r.ourSum) || 0) >= 300000); }).length : 0;
+    $$('[data-pn],[data-pn2]').forEach(function (e) { e.textContent = pnN || ''; });
     $$('[data-nav]').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-nav') === pg); });
     var hn = $('[data-hn]'); if (hn) hn.textContent = S.hist.length || '';
     var wn = $('[data-wn]'); if (wn) { var nw = S.win ? Object.keys(S.win).filter(function (k) { return S.win[k] && S.win[k].title !== undefined; }).length : 0; wn.textContent = nw || ''; }
@@ -2169,10 +2173,11 @@
   function shell() {
     S.root.innerHTML = '<div class="top"><div class="w"><a class="brand" href="#" data-home aria-label="Контракты ФД"><span class="bs">ФРУДОМ</span><span class="bt2">Контракты</span></a><div class="sp"></div>' +
       '<button class="thm" data-thm role="switch" aria-label="Тёмная тема" title="Тёмная тема"><i>' + IC_SUN + '</i></button><button class="pst" data-pst aria-label="Цены и связь с таблицей"><svg class="pic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.34 9.5 4.75 4.75 0 0 0 6.75 19Z"/></svg><i class="dot"></i><span></span></button></div>' +
-      '<div class="w navr"><a href="#" data-nav="">Расчёты</a><a href="#win" data-nav="win">Победители <b data-wn></b></a><a href="#market" data-nav="market">Рынок</a><a href="#history" data-nav="history">История <b data-hn></b></a></div></div>' +
+      '<div class="w navr"><a href="#" data-nav="">Расчёты</a><a href="#pick" data-nav="pick">Подборка <b data-pn></b></a><a href="#win" data-nav="win">Победители <b data-wn></b></a><a href="#market" data-nav="market">Рынок</a><a href="#history" data-nav="history">История <b data-hn></b></a></div></div>' +
       '<div id="fdc-main"></div>' +
       '<nav class="tabb" aria-label="Разделы">' +
       '<a href="#" data-nav=""><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 7h8M8 11h8M8 15h4"/></svg>Расчёты</a>' +
+      '<a href="#pick" data-nav="pick"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Подборка<i data-pn2></i></a>' +
       '<a href="#win" data-nav="win"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3a3 3 0 0 1-3 4M7 5H4a3 3 0 0 0 3 4"/></svg>Победители<i data-wn2></i></a>' +
       '<a href="#market" data-nav="market"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Рынок</a>' +
       '<a href="#history" data-nav="history"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>История</a></nav>' +
@@ -2931,11 +2936,176 @@
     var m = location.hash.match(/^#c=(.+)$/), id = m ? decodeURIComponent(m[1]) : '';
     S.dir = id ? 1 : -1;
     if (location.hash === '#history') { S.page = 'hist'; S.cur = null; navSync(); histView(); window.scrollTo(0, 0); return; }
+    if (location.hash === '#pick') { S.page = 'pick'; S.cur = null; navSync(); pkView(); window.scrollTo(0, 0); pkLoad(); return; }
     if (location.hash === '#market') { S.page = 'mk'; S.cur = null; navSync(); mkView(); window.scrollTo(0, 0); mkLoad(); return; }
     if (location.hash === '#win') { S.page = 'win'; S.cur = null; navSync(); wView(); window.scrollTo(0, 0); if (!S.win) wLoad(); return; }
     S.page = id && S.db[id] ? 'c' : 'home'; navSync();
     if (id && S.db[id]) { view(id); window.scrollTo(0, 0); }
     else { var was = S.cur; home(); if (!was) window.scrollTo(0, 0); else setTimeout(function () { var c = $('[data-open="' + (window.CSS && window.CSS.escape ? window.CSS.escape(was) : was) + '"]'); if (c) c.scrollIntoView({ block: 'center' }); }, 0); }
+  }
+
+  /* ───────── подборка: свежие закупки для участия (VER 44, 07.12.2026) ─────────
+   * Claude раз в день в Chrome Даниила ищет в Контур.Закупках закупки Москвы и области на этапе подачи заявок
+   * (office/pick-kontur.js) и приносит их сюда через адрес страницы: #pick=<gzip+base64 JSON> (данные остаются
+   * в браузере, на сервер Tilda не уходят). Страница оставляет закупки, где есть наши позиции (ourGrp), и пишет их
+   * в лист «Рынок» строками kind 'p' (mkput, Code.gs ≥ 12 — менять скрипт не нужно). Решение Даниила — поле my
+   * (Беру / Думаю / Не интересно) через mkset. «В расчёт» делает из закупки файл frudom-contract-v1 → калькулятор. */
+  var PKW = [['Беру', 'Беру'], ['Думаю', 'Думаю'], ['Не интересно', 'Не интересно']];
+  function b64u(u8) { var s = '', i; for (i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64u(s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function gzPack(obj) { return new Response(new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function (a) { return b64u(new Uint8Array(a)); }); }
+  function gzUnpack(s) { return new Response(new Blob([unb64u(s)]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(JSON.parse); }
+  function pkNorm(r) {
+    var its = (r.items || []).map(function (x) { return [x[0], x[1], x[2], x[3], x[4], ourGrp(x[0]) || '']; });
+    var sm = function (x) { return num(x[4]) || (num(x[1]) || 0) * (num(x[3]) || 0); };
+    var all = 0, our = 0, g = {}; its.forEach(function (x) { var w = sm(x); all += w; if (x[5]) { our += w; g[x[5]] = 1; } });
+    var noSum = its.length && !all;
+    if (noSum) { all = its.length; our = its.filter(function (x) { return x[5]; }).length; }
+    r.items = its;
+    r.share = all ? Math.round(our / all * 1000) / 10 : (its.length ? 0 : (ourGrp(r.t) ? null : 0));
+    r.ourSum = noSum ? Math.round((num(r.nmck) || 0) * (all ? our / all : 0)) : Math.round(our);
+    r.grp = Object.keys(OUR_G).filter(function (k) { return g[k]; });
+    if (!its.length && ourGrp(r.t)) r.grp = [ourGrp(r.t)];
+    r.noSum = !!noSum;
+    r.left = r.dl ? (Date.parse(r.dl) - Date.now()) / 864e5 : null;
+    return r;
+  }
+  function pkOur(r) { return r.grp && r.grp.length > 0; }
+  function pkLoad(show) {
+    if (!connected()) return Promise.resolve();
+    S.pkErr = '';
+    return api('mklist').then(function (j) {
+      var T = {};
+      (j.rows || []).forEach(function (r) { if (r.kind === 'p' && r.data && r.data.id) T[r.data.id] = Object.assign(pkNorm(r.data), { my: r.my || '', note: r.note || '', _key: r.key }); });
+      S.pk = { t: T, at: Date.now() }; navSync();
+      if (S.page === 'pick') pkView(true);
+      if (show) toast('Обновлено');
+    }).catch(function (e) { S.pkErr = e.message === 'Неизвестная команда' ? 'old' : e.message; if (S.page === 'pick') pkView(true); });
+  }
+  /* приём от Claude: #pick=… → в лист «Рынок» (только закупки с нашими позициями) */
+  function pkReceive(payload) {
+    var R = window.__fdcRecv = { stage: 'распаковка', got: 0, our: 0, saved: 0, added: 0, err: '', done: false };
+    var fin = function (e) { if (e) R.err = String(e.message || e); R.done = true; R.stage = e ? 'ошибка' : 'готово'; if (S.page === 'pick') pkView(true); toast(e ? 'Подборка не сохранилась: ' + R.err : 'Подборка: новых закупок ' + R.added + ', обновлено ' + (R.saved - R.added)); };
+    if (!connected()) return fin(new Error('нет пароля таблицы'));
+    gzUnpack(payload).then(function (o) {
+      var rows = (o.rows || []).filter(function (r) { return r && r.id && /^[\w\-]{4,40}$/.test(r.id); });
+      R.got = rows.length; R.kst = o.st || null;
+      var keep = rows.filter(function (r) { var c = pkNorm(JSON.parse(JSON.stringify(r))); return pkOur(c); });
+      R.our = keep.length; R.stage = 'запись';
+      var out = keep.map(function (r) { return { key: 'p:' + r.id, kind: 'p', inn: r.inn || '', name: String(r.t || '').slice(0, 300), data: r }; });
+      var i = 0;
+      var next = function () {
+        if (i >= out.length) { fin(); pkLoad(); return; }
+        var part = out.slice(i, i + 30); i += 30;
+        return api('mkput', { rows: part }).then(function (j) { R.saved += (j.added || 0) + (j.updated || 0); R.added += j.added || 0; return next(); });
+      };
+      return next();
+    }).catch(fin);
+  }
+  /* для Claude: какие закупки уже собраны (их состав в Контуре повторно не открываем) → вкладка Контура */
+  window.fdcPickGo = function () {
+    var ids = S.pk ? Object.keys(S.pk.t).filter(function (k) { var r = S.pk.t[k]; return r.left === null || r.left > -1; }) : [];
+    return gzPack(ids).then(function (z) { location.href = 'https://zakupki.kontur.ru/robots.txt#fdck=' + z; return ids.length; });
+  };
+  window.fdcPickReady = function () { return !!(S.pk || S.pkErr); };
+  function pkTitle(r) { var h = r.how || ''; return (h ? h.charAt(0).toUpperCase() + h.slice(1) + ' · ' : '') + (r.t || r.id); }
+  function pkLeft(r) {
+    if (r.left === null) return '';
+    if (r.left < 0) return '<span class="pill gone">приём закончен</span>';
+    var d = Math.floor(r.left);
+    return '<span class="pill' + (r.left < 2 ? ' hot' : r.left < 4 ? ' soon' : '') + '">' + (d < 1 ? 'меньше суток' : 'осталось ' + d + ' ' + plural(d, 'день', 'дня', 'дней')) + '</span>';
+  }
+  function plural(n, a, b, c) { n = Math.abs(n) % 100; var m = n % 10; return n > 10 && n < 20 ? c : m > 1 && m < 5 ? b : m === 1 ? a : c; }
+  function pkDl(r) { return r.dl ? dtRu(r.dl) : ''; }
+  function pkLaw(r) { return r.law === '44' || r.law === '223' ? r.law + '-ФЗ' : r.law === 'ком' ? 'коммерческая' : r.law === 'малая' ? 'малая закупка' : r.law || ''; }
+  function pkView(quiet) {
+    var main = $('#fdc-main'); if (!main) return; S.cur = null;
+    var f = S.pkf === undefined ? 'new' : S.pkf, q = norm(S.pkq || ''), so = S.pks || 'dl', minS = S.pkm === undefined ? 20 : S.pkm;
+    var T = S.pk ? Object.keys(S.pk.t).map(function (k) { return S.pk.t[k]; }) : [];
+    var live = T.filter(function (r) { return r.left === null || r.left > 0 || r.my === 'Беру'; });
+    var fit = function (r) { return pkOur(r) && (minS <= 0 || r.share === null || (num(r.share) || 0) >= minS || (num(r.ourSum) || 0) >= 300000); };
+    var base = live.filter(fit);
+    var cnt = { new: 0, 'Беру': 0, 'Думаю': 0, 'Не интересно': 0, all: base.length };
+    base.forEach(function (r) { if (!r.my) cnt.new++; else if (cnt[r.my] !== undefined) cnt[r.my]++; });
+    var today = new Date().toISOString().slice(0, 10), fresh = base.filter(function (r) { return !r.my && r.found === today; }).length;
+    var head = '<div class="bar" style="margin-top:28px"><h2>Подборка <span class="mut">' + base.length + '</span></h2>' +
+      '<label class="find">' + IC.find + '<input class="inp" data-pkq placeholder="Название, заказчик, товар, номер" value="' + esc(S.pkq || '') + '"></label></div>' +
+      '<p class="mut sm" style="margin:0 0 14px">Закупки Москвы и области, где идёт приём заявок и есть наши позиции. Каждый день их ищет Claude в Контур.Закупках (там же ЕИС, коммерческие площадки и малые закупки). Отметьте «Беру» — и нажмите «В расчёт».' + (fresh ? ' <b>Сегодня новых: ' + fresh + '.</b>' : '') + '</p>';
+    var body;
+    if (S.pkErr === 'old') body = '<div class="woff bad"><i></i>В таблице старый скрипт. Нужен Code.gs версии 12 и «Новая версия» развертывания.</div>';
+    else if (!connected()) body = '<div class="woff bad"><i></i>Нет связи с таблицей — нажмите кнопку справа вверху и введите пароль.</div>';
+    else if (!S.pk) body = '<div class="empty">' + (S.pkErr ? 'Не загрузилось: ' + esc(S.pkErr) : 'Загружаю…') + '</div>';
+    else {
+      var R = window.__fdcRecv, rcv = R && !R.done ? '<div class="woff"><i></i>Сохраняю новую подборку: ' + esc(R.stage) + ' ' + R.saved + ' из ' + R.our + '…</div>' : '';
+      var chip = function (k, t, n) { return '<button data-pkf="' + esc(k) + '" class="' + (f === k ? 'on' : '') + (k === 'new' && n ? ' nw' : '') + '">' + t + '<b>' + n + '</b></button>'; };
+      var list = base.filter(function (r) { return f === 'all' ? true : f === 'new' ? !r.my : r.my === f; })
+        .filter(function (r) { return !q || norm([r.t, r.c, r.id, r.place, (r.items || []).map(function (x) { return x[0]; }).join(' ')].join(' ')).indexOf(q) >= 0; })
+        .sort(function (a, b) { return so === 'new' ? String(b.found || '').localeCompare(String(a.found || '')) || dIso(b.pub).localeCompare(dIso(a.pub)) : so === 'our' ? (num(b.ourSum) || 0) - (num(a.ourSum) || 0) : so === 'share' ? (num(b.share) || 0) - (num(a.share) || 0) : so === 'nmck' ? (num(b.nmck) || 0) - (num(a.nmck) || 0) : (a.left === null ? 1e9 : a.left) - (b.left === null ? 1e9 : b.left); });
+      S.pkLim = S.pkLim || 50;
+      var sel = '<label class="mksort"><small>Порядок</small><select class="inp" data-pks>' + [['dl', 'Скоро конец подачи'], ['new', 'Свежие'], ['our', 'Больше наших позиций'], ['share', 'Больше доля наших'], ['nmck', 'Больше НМЦК']].map(function (o) { return '<option value="' + o[0] + '"' + (so === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
+      var ms = '<label class="mksort"><small>Наших позиций</small><select class="inp" data-pkm>' + [[20, 'от 20% закупки'], [50, 'от 50% закупки'], [0, 'хоть одна']].map(function (o) { return '<option value="' + o[0] + '"' + (minS === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
+      body = rcv + '<div class="hst">' + chip('new', 'Новые', cnt.new) + chip('Беру', 'Беру', cnt['Беру']) + chip('Думаю', 'Думаю', cnt['Думаю']) + chip('Не интересно', 'Не интересно', cnt['Не интересно']) + chip('all', 'Все', cnt.all) + '</div>' +
+        '<div class="mkbar">' + ms + sel + '</div>' +
+        '<div class="mkl">' + (list.length ? list.slice(0, S.pkLim).map(pkRow).join('') : '<div class="empty">' + (T.length ? 'Здесь пусто' : 'Подборки ещё нет — Claude принесёт её при ближайшей проверке') + '</div>') + '</div>' +
+        (list.length > S.pkLim ? '<div style="text-align:center;margin-top:14px"><button class="btn gh" data-pkmore>Показать ещё (' + (list.length - S.pkLim) + ')</button></div>' : '') +
+        '<div style="margin-top:22px;text-align:center"><button class="btn gh" data-pkre>Обновить</button></div>';
+    }
+    main.innerHTML = '<div class="pg"' + (quiet ? ' style="animation:none"' : '') + '><div class="w">' + head + body + '</div></div>';
+    $$('[data-pkf]', main).forEach(function (b) { b.onclick = function () { S.pkf = b.getAttribute('data-pkf'); S.pkLim = 50; pkView(true); }; });
+    var sl = $('[data-pks]', main); if (sl) sl.onchange = function () { S.pks = sl.value; pkView(true); };
+    var mm = $('[data-pkm]', main); if (mm) mm.onchange = function () { S.pkm = +mm.value; pkView(true); };
+    var mo = $('[data-pkmore]', main); if (mo) mo.onclick = function () { S.pkLim += 50; pkView(true); };
+    var qi = $('[data-pkq]', main); if (qi) qi.oninput = function () { S.pkq = qi.value; var p = qi.selectionStart; pkView(true); var n = $('[data-pkq]'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) { /* пусто */ } } };
+    var re = $('[data-pkre]', main); if (re) re.onclick = function () { pkLoad(true); };
+    $$('[data-pkmy]', main).forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var r = S.pk.t[b.getAttribute('data-pkid')]; if (r) pkSet(r, { my: r.my === b.getAttribute('data-pkmy') ? '' : b.getAttribute('data-pkmy') }); }; });
+    $$('[data-pkt]', main).forEach(function (el) { el.onclick = function (e) { if (e.target.closest('a,button')) return; pkTn(el.getAttribute('data-pkt')); }; });
+    fpWatch(null, '', '', null); stSet(null);
+  }
+  function pkSet(r, p) {
+    Object.assign(r, p); navSync(); if (S.page === 'pick') pkView(true);
+    return api('mkset', { key: r._key || 'p:' + r.id, patch: p }).catch(function () { toast('Не сохранилось — проверьте связь'); });
+  }
+  function pkGrp(r) { return (r.grp || []).map(function (g) { return '<span class="pill veg">' + esc(OUR_G[g] || g) + '</span>'; }).join(''); }
+  function pkRow(r, i) {
+    return '<div class="mkc" data-pkt="' + esc(r.id) + '" role="button" tabindex="0" style="animation-delay:' + Math.min((i || 0) * 15, 300) + 'ms">' +
+      '<div class="mkh"><div><b>' + esc(pkTitle(r)) + '</b><small>' + esc(mkShort(r.c || '')) + ' · ' + esc(pkLaw(r)) + (r.place ? ' · ' + esc(String(r.place).slice(0, 70)) : '') + '</small></div>' +
+      (r.my ? '<span class="pill' + (r.my === 'Беру' ? ' ok' : r.my === 'Не интересно' ? ' gone' : '') + '">' + esc(r.my) + '</span>' : (r.found === new Date().toISOString().slice(0, 10) ? '<span class="pill nw"><i></i>Новая</span>' : '')) + '</div>' +
+      '<div class="mkn"><span><small>НМЦК</small><b>' + (r.nmck ? rub(r.nmck) : '—') + '</b></span>' +
+      '<span><small>Наши позиции</small><b class="pos">' + (r.items && r.items.length ? (r.noSum ? '≈ ' : '') + rub(num(r.ourSum) || 0) + ' <em>' + fnum(num(r.share) || 0, 0) + '%</em>' : 'состав не указан') + '</b></span>' +
+      '<span><small>Подача до</small><b>' + esc(pkDl(r) || '—') + '</b></span></div>' +
+      '<div class="pkf">' + pkLeft(r) + pkGrp(r) + '<span class="sp"></span>' + PKW.map(function (m) { return '<button class="pkb' + (r.my === m[0] ? ' on' : '') + '" data-pkmy="' + esc(m[0]) + '" data-pkid="' + esc(r.id) + '">' + m[1] + '</button>'; }).join('') + '</div></div>';
+  }
+  function pkContract(r) {
+    var facts = [['Способ', r.type], ['Площадка', r.etp], ['Подача заявок до', pkDl(r)], ['Торги', r.torgi], ['Обеспечение заявки', r.bid ? rub(r.bid) : ''], ['Обеспечение контракта', r.ens ? rub(r.ens) : ''], ['Срок', r.term], ['Только СМП', r.smp ? 'да' : ''], ['Контакт заказчика', [r.who, r.tel, r.mail].filter(Boolean).join(', ')]].filter(function (x) { return x[1]; }).map(function (x) { return { k: x[0], v: String(x[1]) }; });
+    return {
+      schema: 'frudom-contract-v1', number: r.id, title: pkTitle(r), customer: r.c || '', nmck: num(r.nmck) || 0, tax_percent: 8, logistics: 0, deadline: r.dl || '', url: r.url || '',
+      items: (r.items || []).map(function (x) { var q = num(x[1]), p = num(x[3]), s = num(x[4]); return { name: x[0], quantity: q || 1, unit: x[2] || 'шт', unit_price: p !== null ? p : (s && q ? Math.round(s / q * 100) / 100 : s || 0), purchase_price: null, qe: !q }; }),
+      info: { summary: 'Закупка из подборки Claude (Контур.Закупки, ' + (r.found || '') + '). Состав и цены — с площадки; документы (ТЗ, проект контракта) посмотрите сами или загрузите архив для разбора ИИ.', facts: facts, points: r.place ? [{ name: 'Место поставки', address: r.place }] : [] }
+    };
+  }
+  function pkTn(id) {
+    var r = S.pk && S.pk.t[id]; if (!r) return;
+    var facts = [['Подача заявок до', pkDl(r)], ['Торги', r.torgi], ['Опубликована', r.pub], ['Способ', r.type], ['Площадка', r.etp], ['НМЦК', r.nmck ? rub(r.nmck) : ''], ['Наши позиции', r.items && r.items.length ? rub(num(r.ourSum) || 0) + ' · ' + fnum(num(r.share) || 0, 1) + '%' : ''], ['Обеспечение заявки', r.bid ? rub(r.bid) : ''], ['Обеспечение контракта', r.ens ? rub(r.ens) : ''], ['Срок', r.term], ['Только для СМП', r.smp ? 'да' : ''], ['Куда возить', r.place], ['Контакт', [r.who, r.tel, r.mail].filter(Boolean).join(', ')], ['ИНН заказчика', r.inn]].filter(function (x) { return x[1]; });
+    var its = r.items || [];
+    var tbl = its.length ? '<div class="kpw"><table class="kpt wdt mkit"><thead><tr><th>Позиция</th><th class="n q">Кол-во</th><th class="n">Цена за ед.</th><th class="n sm">Сумма</th></tr></thead><tbody>' +
+      its.map(function (x) { var p = num(x[3]), sm = num(x[4]) || (num(x[1]) || 0) * (p || 0), qq = x[1] !== null && x[1] !== undefined ? qty(x[1]) + ' ' + esc(x[2] || '') : ''; return '<tr class="' + (x[5] ? 'mko' : '') + '"><td>' + esc(x[0]) + (qq ? '<small class="mkq">' + qq + '</small>' : '') + (x[5] && OUR_G[x[5]] ? '<small class="wgr">' + esc(OUR_G[x[5]]) + '</small>' : '') + '</td><td class="n q">' + qq + '</td><td class="n">' + (p !== null ? rubk(p) : '') + '</td><td class="n sm">' + (sm ? rub(sm) : '') + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' + (r.nItems > its.length ? '<p class="mut sm">Показаны первые ' + its.length + ' из ' + r.nItems + ' позиций.</p>' : '') + '<p class="mut sm">Зелёным — наши позиции.</p>'
+      : '<p class="mut sm">Состав на площадке не указан (часто у 223-ФЗ и коммерческих) — смотрите документы закупки.</p>';
+    var s = sheet('<div class="hd"><div class="tx"><h2>' + esc(pkTitle(r)) + '</h2><div class="mut sm" style="margin-top:4px">' + esc(r.c || '') + ' · № ' + esc(r.id) + '</div></div><button class="ib" data-x>' + IC.x + '</button></div><div class="bd">' +
+      '<div class="pkf" style="margin-bottom:12px">' + pkLeft(r) + pkGrp(r) + '</div>' +
+      '<div class="facts">' + facts.map(function (x) { return '<div class="fact"><small>' + esc(x[0]) + '</small><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' +
+      '<div class="h3">Решение</div><div class="wmy">' + PKW.map(function (m) { return '<button data-pkmy2="' + esc(m[0]) + '" class="' + (r.my === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>' +
+      '<textarea class="inp nt" data-pknote rows="2" placeholder="Заметка: почему берём или нет…" style="margin-top:8px;width:100%">' + esc(r.note || '') + '</textarea>' +
+      '<div class="h3">Состав закупки · ' + (r.nItems || its.length || 0) + '</div>' + tbl +
+      '<p class="sm" style="margin-top:14px"><a class="lnk" href="' + esc(r.url || 'https://zakupki.kontur.ru/' + encodeURIComponent(r.id)) + '" target="_blank" rel="noopener">Контур ↗</a> · <a class="lnk" href="https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=' + encodeURIComponent(r.id) + '" target="_blank" rel="noopener">ЕИС ↗</a></p></div>' +
+      '<div class="ft"><button class="btn gh" data-x>Закрыть</button><span style="flex:1"></span><button class="btn pri" data-pkcalc' + (its.length ? '' : ' disabled') + '>' + (S.db[r.id] ? 'Открыть расчёт' : 'В расчёт') + '</button></div>');
+    $('.sh', s.el).classList.add('wide');
+    $$('[data-pkmy2]', s.el).forEach(function (b) { b.onclick = function () { var v = b.getAttribute('data-pkmy2'); pkSet(r, { my: r.my === v ? '' : v }); $$('[data-pkmy2]', s.el).forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-pkmy2') === r.my); }); }; });
+    var nt = $('[data-pknote]', s.el), tm; if (nt) nt.oninput = function () { clearTimeout(tm); tm = setTimeout(function () { pkSet(r, { note: nt.value }); }, 900); };
+    var cb = $('[data-pkcalc]', s.el); if (cb) cb.onclick = function () {
+      if (!S.db[r.id]) { var res = importData(pkContract(r)); res.d.status = res.d.status || 'think'; touch(res.d); if (!r.my) pkSet(r, { my: 'Беру' }); toast('Закупка добавлена в расчёты'); }
+      s.close(); go(r.id);
+    };
   }
 
   /* ───────── рынок: победители похожих закупок (VER 39, 06.12.2026) ─────────
@@ -3287,7 +3457,9 @@
     window.addEventListener('pagehide', function () { if (IDB.t.db) saveLocal(true); if (IDB.t.prices) idbLater('prices', function () { return JSON.stringify(S.prices); }, true); });
     buildIdx();
     if (!connected()) S.pst = S.api ? 'pass' : 'off';
+    var pin = location.hash.match(/^#pick=([\w\-]+)/); if (pin) { S.pickIn = pin[1]; try { history.replaceState(null, '', location.pathname + location.search + '#pick'); } catch (e) { location.hash = '#pick'; } }
     shell(); route(); takeShare(); purgeOld();
+    if (S.pickIn) pkReceive(S.pickIn); else if (connected()) pkLoad();
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.bip = e; if (S.page === 'home') home(true); });
     window.addEventListener('hashchange', route);
     window.addEventListener('resize', function () { seg(true); });
