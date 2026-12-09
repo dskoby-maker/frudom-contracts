@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 45;
+  var VER = 46;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -342,9 +342,9 @@
     '#fdc .stc button,#fdc .hst button{height:34px;padding:0 13px;border-radius:11px;font-size:12.5px;font-weight:500;background:var(--card);color:var(--ink2);transition:background .25s,color .25s,transform .2s var(--e)}',
     '#fdc .stc button:hover,#fdc .hst button:hover{background:var(--card2)}#fdc .stc button:active,#fdc .hst button:active{transform:scale(.93)}',
     '#fdc .stc button.on,#fdc .hst button.on{background:var(--inv);color:var(--invt)}',
-    '#fdc .stc button.won.on,#fdc .hst button.won.on{background:#33521C}#fdc .stc button.lost.on,#fdc .hst button.lost.on{background:#8F2715}#fdc .stc button.sent.on,#fdc .hst button.sent.on{background:var(--olive)}#fdc .stc button.skip.on,#fdc .hst button.skip.on{background:var(--mut)}',
+    '#fdc .stc button.won.on,#fdc .hst button.won.on{background:#33521C}#fdc .stc button.lost.on,#fdc .hst button.lost.on{background:#8F2715}#fdc .stc button.sent.on,#fdc .hst button.sent.on{background:var(--olive)}#fdc .stc button.skip.on,#fdc .hst button.skip.on{background:#7A1F1F;color:#fff}',
     '#fdc .hst{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 16px}#fdc .hst b{font-weight:500;opacity:.55;margin-left:6px}',
-    '#fdc .pill.st.go{background:var(--inv);color:var(--invt)}#fdc .pill.st.sent{background:#E5E9D3;color:#4A5420}#fdc .pill.st.won{background:var(--okb);color:var(--ok)}#fdc .pill.st.lost{background:var(--badb);color:var(--bad)}#fdc .pill.st.skip{color:var(--mut2)}',
+    '#fdc .pill.st.go{background:var(--inv);color:var(--invt)}#fdc .pill.st.sent{background:#E5E9D3;color:#4A5420}#fdc .pill.st.won{background:var(--okb);color:var(--ok)}#fdc .pill.st.lost{background:var(--badb);color:var(--bad)}#fdc .pill.st.skip{background:#7A1F1F;color:#fff}#fdc .card.skip{box-shadow:var(--gsh),0 0 0 2px #7A1F1F inset;background-image:linear-gradient(rgba(122,31,31,.07),rgba(122,31,31,.07))}#fdc .card.skip .t{color:#7A1F1F}',
     '#fdc textarea.inp.nt{flex:1;min-width:240px;min-height:34px;height:34px;padding:7px 13px;border-radius:11px;font-size:13.5px;line-height:1.4;resize:none;background:var(--sf)}',
     '#fdc .tgm{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13px;color:var(--mut)}#fdc .tgm:empty{display:none}',
     '#fdc .tgm span{margin-right:4px}#fdc .tgm button{height:30px;padding:0 11px;border-radius:10px;font-size:12px;font-weight:500;background:var(--card);color:var(--ink);transition:background .25s,transform .2s var(--e)}',
@@ -447,7 +447,7 @@
     '#fdc.dark .tile.big.pos{background:#3B5A26;color:#F3EEE7}#fdc.dark .tile.big.neg{background:#8C3221;color:#F3EEE7}#fdc.dark .tile.big.pos .lnkb,#fdc.dark .tile.big.neg .lnkb{color:#F3EEE7}',
     '#fdc.dark .stc button.won.on,#fdc.dark .hst button.won.on,#fdc.dark .stbar.s-go i{background:#3B5A26}#fdc.dark .stc button.lost.on,#fdc.dark .hst button.lost.on{background:#8C3221}#fdc.dark .stc button.won.on,#fdc.dark .hst button.won.on,#fdc.dark .stc button.lost.on,#fdc.dark .hst button.lost.on{color:#F3EEE7}',
     '#fdc.dark .pill.st.sent{background:rgba(180,188,120,.14);color:#C9D08F}#fdc.dark .pmc.pos b{color:#A9C27E}#fdc.dark .fpill{color:#F3EEE7}',
-    '#fdc.dark .card,#fdc.dark .tile,#fdc.dark .panel{box-shadow:none}#fdc.dark img{opacity:.92}',
+    '#fdc.dark .card,#fdc.dark .tile,#fdc.dark .panel{box-shadow:none}#fdc.dark .card.skip{box-shadow:0 0 0 2px #B4483C inset;background-image:linear-gradient(rgba(180,72,60,.12),rgba(180,72,60,.12))}#fdc.dark .card.skip .t{color:#E89A8E}#fdc.dark .pill.st.skip,#fdc.dark .stc button.skip.on,#fdc.dark .hst button.skip.on{background:#9A2D24;color:#fff}#fdc.dark img{opacity:.92}',
     '#fdc .thm{position:relative;flex:none;width:46px;height:26px;border-radius:13px;background:var(--card);margin-right:10px;cursor:pointer;transition:background .35s var(--e)}#fdc .thm i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--sf);box-shadow:0 2px 6px -2px rgba(0,0,0,.35);display:grid;place-items:center;transition:transform .45s var(--e),background .35s}#fdc .thm svg{width:12px;height:12px;color:var(--mut)}#fdc.dark .thm i{transform:translateX(20px);background:var(--inv)}#fdc.dark .thm svg{color:var(--invt)}#fdc .thm:focus-visible{outline:2px solid var(--ink);outline-offset:2px}',
     '#fdc.dark .tile.big:not(.pos):not(.neg) small,#fdc.dark .tile.big:not(.pos):not(.neg) em{color:rgba(29,25,21,.62)}#fdc.dark .tile.big:not(.pos):not(.neg) em.roi{color:rgba(29,25,21,.85)}#fdc.dark .stbar.s-go button.on,#fdc.dark .stbar.s-skip button.on{color:#F3EEE7}#fdc.dark .stbar.s-skip i{background:#5B5249}',
     '#fdc .pst{min-width:0;flex:0 1 auto}@media(max-width:600px){#fdc .top .w{gap:6px}#fdc .thm{margin-right:2px;width:42px}#fdc.dark .thm i{transform:translateX(16px)}#fdc .pst{max-width:none}}@media(max-width:400px){#fdc .brand .bt2{display:none}}',
@@ -843,7 +843,7 @@
       (j.files || []).forEach(function (f) {
         chain = chain.then(function () {
           var r, err = '';
-          try { r = importData(parseText(f.data)); r.d.fresh = 1; touch(r.d); ok.push(r.d.number); } catch (e) { err = String(e.message || e); bad.push(f.name); }
+          try { r = importData(parseText(f.data)); if (!r.upd && !r.d.status) { r.d.fresh = 1; touch(r.d); } ok.push(r.d.number); } catch (e) { err = String(e.message || e); bad.push(f.name); }
           return api('inboxDone', { id: f.id, ok: !err, err: err }).catch(function () { /* пусто */ });
         });
       });
@@ -925,6 +925,7 @@
       if (!d.months && old.months) d.months = old.months;
       if (!d.status && old.status) d.status = old.status; if (!d.note && old.note) d.note = old.note; if (!d.logi && old.logi) d.logi = old.logi;
       if (!d.info && old.info) d.info = old.info;
+      if (old.fresh && !d.status) d.fresh = old.fresh; /* «новый» не возвращаем, если уже открывали или ставили статус */
       var specs = {}; old.items.forEach(function (x) { if (x.spec) specs[norm(x.name)] = x.spec; });
       d.items.forEach(function (x) { if (!x.spec && specs[norm(x.name)]) x.spec = specs[norm(x.name)]; });
     }
@@ -947,7 +948,7 @@
       chain = chain.then(function () {
         if (f.size > 3e6) throw new Error('файл больше 3 МБ');
         return f.text();
-      }).then(function (t) { done.push(importData(parseText(t))); })
+      }).then(function (t) { var r = importData(parseText(t)); delete r.d.fresh; done.push(r); })
         .catch(function (e) { errs.push(f.name + ': ' + e.message); });
     });
     chain.then(function () {
@@ -2296,7 +2297,7 @@
     };
     $$('button', b).forEach(function (x) {
       x.onclick = function () {
-        var k = x.getAttribute('data-st'); d.status = d.status === k ? '' : k; mark();
+        var k = x.getAttribute('data-st'); d.status = d.status === k ? '' : k; if (d.status) delete d.fresh; mark();
         var sp = $('[data-stp]'); if (sp) { sp.className = 'pill st ' + d.status; sp.hidden = !d.status; sp.textContent = ST_K[d.status] || ''; }
         touch(d); toast(d.status ? 'Статус: ' + ST_K[d.status] : 'Статус снят');
       };
@@ -2346,7 +2347,7 @@
   }
   function ctxCalc(d, inPage) {
     var re = function () { if (S.page === 'c' && S.cur === d.number) view(d.number, true); else home(true); };
-    var setSt = function (k) { return function () { d.status = d.status === k ? '' : k; touch(d); re(); toast(d.status ? 'Статус: ' + ST_K[d.status] : 'Статус снят'); }; };
+    var setSt = function (k) { return function () { d.status = d.status === k ? '' : k; if (d.status) delete d.fresh; touch(d); re(); toast(d.status ? 'Статус: ' + ST_K[d.status] : 'Статус снят'); }; };
     var v = vegOf(d), wOn = wWant(d) && !wNo()[d.number];
     return [
       inPage ? null : { t: 'Открыть расчёт', fn: function () { go(d.number); } },
@@ -2518,7 +2519,7 @@
   }
   function cardHtml(d, i) {
     var c = calc(d), dl = deadline(d.deadline), share = d.items.length ? c.known / d.items.length : 0;
-    return '<button class="card' + (dl && dl.cls === 'gone' ? ' gone' : '') + (d.fresh ? ' fresh' : '') + '" data-open="' + esc(d.number) + '" style="animation-delay:' + Math.min(i * 40, 400) + 'ms">' +
+    return '<button class="card' + (dl && dl.cls === 'gone' ? ' gone' : '') + (d.fresh ? ' fresh' : '') + (d.status === 'skip' ? ' skip' : '') + '" data-open="' + esc(d.number) + '" style="animation-delay:' + Math.min(i * 40, 400) + 'ms">' +
       '<div><div class="t">' + esc(d.title || 'Закупка ' + d.number) + '</div><div class="c">' + esc(d.customer || '№ ' + d.number) + '</div>' + (d.added ? '<div class="c dz">разбор ' + esc(dtRu(d.added)) + '</div>' : '') + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (d.fresh ? '<span class="pill nw" title="Добавил Claude, вы ещё не открывали"><i></i>Новый от Claude</span>' : '') + (dl ? '<span class="pill ' + dl.cls + '" title="' + esc(dl.full) + '">' + esc(dl.txt) + '</span>' : '') +
       '<span class="pill">−' + fnum(d.cut || 0, 1) + '%</span>' + sortPill(d) + (function () { var v = vegOf(d); return v.items.length && v.share < 0.999 ? '<span class="pill veg" title="Наши позиции (овощи, фрукты): ' + rub(v.sum) + (wWant(d) ? ' · следим за победителем' : '') + '">наши ' + fnum(v.share * 100, 0) + '%' + (wWant(d) ? ' ✓' : '') + '</span>' : ''; })() + (d.status ? '<span class="pill st ' + d.status + '">' + esc(ST_K[d.status]) + '</span>' : '') + (d.note ? '<span class="pill" title="' + esc(d.note) + '">заметка</span>' : '') + '</div>' +
@@ -3494,6 +3495,7 @@
     S.root.classList.toggle('dark', S.dark);
     var B = IDB.boot || {};
     try { S.db = JSON.parse(B.db || '{}') || {}; } catch (e) { S.db = {}; }
+    Object.keys(S.db).forEach(function (k) { var x = S.db[k]; if (x && x.fresh && x.status) delete x.fresh; });
     /* старая копия в localStorage: берём то, чего нет или что новее, и переносим в базу */
     try {
       var lsDb = JSON.parse(ls(LS.db) || '{}') || {}, mv = 0;
