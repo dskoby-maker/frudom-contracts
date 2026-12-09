@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 47;
+  var VER = 48;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -423,6 +423,7 @@
     '#fdc .stbar button.on{color:var(--invt)}#fdc .stbar button:active{transform:scale(.96)}',
     '#fdc .stbar i{position:absolute;top:4px;bottom:4px;left:0;border-radius:12px;background:var(--inv);opacity:0;transition:transform .45s var(--e),width .45s var(--e),background .3s,opacity .3s}',
     '#fdc .stbar.s-go i{background:#33521C}#fdc .stbar.s-skip i{background:#8A847A}#fdc .stbar.s-think i{background:var(--inv)}',
+    '#fdc .totop{position:fixed;right:22px;bottom:26px;z-index:41;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--glass,rgba(255,255,255,.72));color:var(--ink,#1F1B16);border:1px solid rgba(0,0,0,.07);box-shadow:0 10px 26px -12px rgba(40,34,26,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;transform:translateY(16px) scale(.9);pointer-events:none;transition:opacity .3s,transform .4s var(--e),background .2s;cursor:pointer}#fdc .totop.on{opacity:1;transform:none;pointer-events:auto}#fdc .totop:hover{background:#fff}#fdc.dark .totop{background:rgba(40,36,31,.78);color:#E8E2D8;border-color:rgba(255,255,255,.08)}#fdc.dark .totop:hover{background:rgba(60,54,47,.9)}#fdc.hasst .totop{bottom:84px}@media(max-width:600px){#fdc .totop{right:14px;bottom:86px;width:40px;height:40px}#fdc.hasst .totop{bottom:132px}}',
     '#fdc.hasst .fpill{bottom:80px}#fdc.hasst .toast{bottom:136px}#fdc.hasst #fdc-main{padding-bottom:70px}',
     '@media(max-width:600px){#fdc .stbar{bottom:12px}#fdc .stbar button{height:40px;font-size:13px}#fdc.hasst .fpill{bottom:72px}#fdc.hasst .toast{bottom:128px}}',
     '#fdc .cvn{display:block;font-size:11px;color:var(--mut);margin-top:2px;line-height:1.3}',
@@ -2196,7 +2197,7 @@
       '<a href="#win" data-nav="win"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3a3 3 0 0 1-3 4M7 5H4a3 3 0 0 0 3 4"/></svg>Победители<i data-wn2></i></a>' +
       '<a href="#market" data-nav="market"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Рынок</a>' +
       '<a href="#history" data-nav="history"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>История</a></nav>' +
-      '<div class="toast"></div><button class="fpill" data-fp></button><div class="stbar" data-stbar><i></i></div><div class="dragov">Отпустите — добавлю закупку</div>';
+      '<div class="toast"></div><button class="fpill" data-fp></button><button class="totop" data-totop aria-label="Наверх" title="Наверх"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><div class="stbar" data-stbar><i></i></div><div class="dragov">Отпустите — добавлю закупку</div>';
     $('[data-fp]').onclick = function () { var t = S.fpGo; if (t) t(); };
     $('[data-home]').onclick = function (e) { e.preventDefault(); go(''); };
     $$('[data-nav]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); var t = a.getAttribute('data-nav'); if (t) { if (location.hash !== '#' + t) location.hash = '#' + t; else route(); } else go(''); }; });
@@ -2204,7 +2205,8 @@
     $('[data-thm]').onclick = function () { themeSet(!S.dark, true); };
     themeSet(S.dark);
     paintPst();
-    window.addEventListener('scroll', function () { var t = $('.top'); if (t) t.classList.toggle('sc', window.scrollY > 40); }, { passive: true });
+    window.addEventListener('scroll', function () { var t = $('.top'); if (t) t.classList.toggle('sc', window.scrollY > 40); var u = $('[data-totop]'); if (u) u.classList.toggle('on', window.scrollY > 600); }, { passive: true });
+    $('[data-totop]').onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); };
     var dc = 0, ov = $('.dragov');
     var isFile = function (e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; };
     document.addEventListener('dragenter', function (e) { if (!isFile(e)) return; e.preventDefault(); dc++; ov.classList.add('on'); });
