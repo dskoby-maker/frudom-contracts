@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 44;
+  var VER = 45;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -298,6 +298,16 @@
     '#fdc .brk b{font-weight:650;letter-spacing:-.02em}',
     '#fdc .brk .s{border-top:1px solid var(--line);padding-top:12px;font-weight:650}',
     '/* уведомление и плавающая плашка */',
+    '#fdc .cmenu{position:fixed;z-index:210;min-width:290px;max-width:360px;max-height:calc(100vh - 16px);overflow:auto;padding:6px;border-radius:16px;background:var(--glass);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border:1px solid var(--line);box-shadow:0 24px 60px -18px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.08);color:var(--ink);font-size:13px;animation:fdc-cm .14s ease-out both;transform-origin:top left}',
+    '#fdc .cmenu.out{opacity:0;transition:opacity .14s}@keyframes fdc-cm{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}',
+    '#fdc .cmt{padding:7px 10px 6px;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}',
+    '#fdc .cmh{padding:6px 10px 3px;font-size:11px;color:var(--mut)}#fdc .cms{height:1px;background:var(--line);margin:5px 4px}',
+    '#fdc .cmi{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:8px 10px;border-radius:10px;cursor:pointer}',
+    '#fdc .cmi small{color:var(--mut);font-size:11px;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#fdc .cmi:hover,#fdc .cmi:focus-visible{background:var(--acs);outline:none}#fdc .cmi.dang{color:var(--bad)}#fdc .cmi.dang:hover{background:var(--badb)}',
+    '#fdc .cmr{display:flex;flex-wrap:wrap;gap:4px;padding:3px 6px}#fdc .cmr button{border:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:12px;padding:5px 10px;border-radius:999px;cursor:pointer}',
+    '#fdc .cmr button:hover,#fdc .cmr button:focus-visible{background:var(--acs);outline:none}#fdc .cmr button.on{background:var(--inv);color:var(--invt);border-color:transparent}',
+    '#fdc .cmf{padding:6px 10px 3px;font-size:10px;color:var(--mut2)}@media(hover:none){#fdc .cmf{display:none}#fdc .cmi{padding:11px 12px}}',
     '#fdc .toast{position:fixed;left:50%;bottom:92px;z-index:200;transform:translate(-50%,16px);opacity:0;background:var(--inv);color:var(--invt);padding:12px 18px;border-radius:14px;font-size:12px;font-weight:500;box-shadow:0 18px 40px -16px rgba(0,0,0,.5);transition:opacity .35s,transform .5s var(--e);pointer-events:none;max-width:calc(100vw - 32px)}',
     '#fdc .toast.on{opacity:1;transform:translate(-50%,0)}',
     '#fdc .fpill{position:fixed;left:50%;bottom:22px;z-index:40;transform:translate(-50%,140%);opacity:0;display:flex;align-items:center;gap:12px;height:54px;padding:0 22px;border-radius:18px;background:var(--taupe);color:#F3F1EC;font-size:13px;font-weight:500;white-space:nowrap;box-shadow:0 20px 44px -16px rgba(40,34,26,.6);transition:transform .55s var(--e),opacity .4s,background .4s;max-width:calc(100vw - 28px)}',
@@ -1835,13 +1845,15 @@
   }
   function wStripBind(d) {
     var b = $('[data-wtg]'); if (!b || !d) return;
-    b.onclick = function () {
+    b.onclick = function () { wToggle(d); var el = $('[data-wst]'); if (el) { el.outerHTML = wStripHtml(d); wStripBind(d); } };
+  }
+  function wToggle(d) {
+    {
       var no = wNo(), on = wWant(d) && !no[d.number];
       if (on) { d.watch = -1; no[d.number] = 1; ls(WNO, JSON.stringify(no)); if (S.win && S.win[d.number]) { api('wdel', { id: d.number }).catch(function () { /* пусто */ }); delete S.win[d.number]; } toast('Больше не следим за этой закупкой'); }
       else { d.watch = 1; delete no[d.number]; ls(WNO, JSON.stringify(no)); if (S.win) { delete S.win[d.number]; wSync(); } else wLoad(); toast('Добавлено во вкладку «Победители» — итоги проверит офисный компьютер'); }
       touch(d); navSync();
-      var el = $('[data-wst]'); if (el) { el.outerHTML = wStripHtml(d); wStripBind(d); }
-    };
+    }
   }
   function wAge(s) { var t = new Date(String(s).replace(' ', 'T') + '+03:00'); return isNaN(t) ? null : Date.now() - t.getTime(); }
   function agoTxt(ms) { var m = Math.round(ms / 60e3); return m < 2 ? 'только что' : m < 60 ? m + ' мин назад' : m < 48 * 60 ? Math.round(m / 60) + ' ч назад' : Math.round(m / 1440) + ' дн. назад'; }
@@ -2292,6 +2304,155 @@
     requestAnimationFrame(function () { b.classList.add('on'); mark(true); });
   }
   function fpSet(html, cls) { var fp = $('[data-fp]'); if (!fp) return; if (fp._h !== html) { fp._h = html; fp.innerHTML = html; } fp.className = 'fpill ' + (cls || '') + (fp.classList.contains('on') ? ' on' : ''); }
+
+
+  /* ───────── меню по правому клику (VER 44) ─────────
+   * ПКМ (на телефоне Android — долгое нажатие) по карточке расчёта, строке товара, карточке «Победителей»,
+   * строке «Рынка» и «Истории» открывает меню действий. Shift + ПКМ, поля ввода и выделенный текст — обычное меню браузера. */
+  function ctxClose() { var m = S.ctx; if (!m) return; S.ctx = null; m.classList.add('out'); setTimeout(function () { m.remove(); }, 140); document.removeEventListener('keydown', ctxKey, true); }
+  function ctxKey(e) {
+    var m = S.ctx; if (!m) return;
+    if (e.key === 'Escape') { e.preventDefault(); ctxClose(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); var bs = $$('button', m), i = bs.indexOf(document.activeElement);
+      i = e.key === 'ArrowDown' ? (i + 1) % bs.length : (i <= 0 ? bs.length - 1 : i - 1); if (bs[i]) bs[i].focus();
+    }
+  }
+  function ctxShow(x, y, title, items) {
+    ctxClose();
+    var m = document.createElement('div'); m.className = 'cmenu'; m.setAttribute('role', 'menu');
+    var fns = [];
+    m.innerHTML = (title ? '<div class="cmt">' + esc(title) + '</div>' : '') + items.filter(Boolean).map(function (it) {
+      if (it === '-') return '<div class="cms"></div>';
+      if (it.head) return '<div class="cmh">' + esc(it.head) + '</div>';
+      if (it.row) return '<div class="cmr">' + it.row.map(function (b) { fns.push(b.fn); return '<button role="menuitem" data-ci="' + (fns.length - 1) + '" class="' + (b.on ? 'on' : '') + (b.cls ? ' ' + b.cls : '') + '">' + esc(b.t) + '</button>'; }).join('') + '</div>';
+      fns.push(it.fn);
+      return '<button role="menuitem" data-ci="' + (fns.length - 1) + '" class="cmi' + (it.dang ? ' dang' : '') + '"><span>' + esc(it.t) + '</span>' + (it.k ? '<small>' + esc(it.k) + '</small>' : '') + '</button>';
+    }).join('') + '<div class="cmf">Shift + правый клик — обычное меню</div>';
+    S.root.appendChild(m); S.ctx = m; S.ctxY = window.scrollY;
+    var W = window.innerWidth, H = window.innerHeight, w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = Math.max(8, x + w + 8 > W ? x - w : x) + 'px';
+    m.style.top = Math.max(8, Math.min(y, H - h - 8)) + 'px';
+    $$('[data-ci]', m).forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var f = fns[+b.getAttribute('data-ci')]; ctxClose(); if (f) f(); }; });
+    document.addEventListener('keydown', ctxKey, true);
+  }
+  function selfUrl(id) { return location.href.split('#')[0] + (id ? '#c=' + encodeURIComponent(id) : ''); }
+  function noteDlg(d, then) {
+    var s = sheet('<div class="hd"><div class="tx"><h2>Заметка</h2><div class="mut sm" style="margin-top:4px">' + esc(d.title || d.number) + '</div></div><button class="ib" data-x>' + IC.x + '</button></div>' +
+      '<div class="bd"><textarea class="inp" data-nt rows="5" style="min-height:120px;resize:vertical" placeholder="С кем говорил, что уточнить, решение…">' + esc(d.note || '') + '</textarea></div>' +
+      '<div class="ft"><button class="btn gh" data-x>Отмена</button><button class="btn pri" data-ok>Сохранить</button></div>');
+    var t = $('[data-nt]', s.el); setTimeout(function () { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }, 60);
+    $('[data-ok]', s.el).onclick = function () { d.note = t.value.slice(0, 4000); touch(d); s.close(); toast(d.note ? 'Заметка сохранена' : 'Заметка убрана'); if (then) then(); };
+  }
+  function ctxCalc(d, inPage) {
+    var re = function () { if (S.page === 'c' && S.cur === d.number) view(d.number, true); else home(true); };
+    var setSt = function (k) { return function () { d.status = d.status === k ? '' : k; touch(d); re(); toast(d.status ? 'Статус: ' + ST_K[d.status] : 'Статус снят'); }; };
+    var v = vegOf(d), wOn = wWant(d) && !wNo()[d.number];
+    return [
+      inPage ? null : { t: 'Открыть расчёт', fn: function () { go(d.number); } },
+      inPage ? null : { t: 'Открыть в новой вкладке', fn: function () { window.open(selfUrl(d.number), '_blank'); } },
+      inPage ? null : '-', { head: 'Статус' },
+      { row: [['go', 'Участвуем'], ['skip', 'Не участвуем'], ['think', 'Думаем']].map(function (x) { return { t: x[1], on: d.status === x[0], cls: x[0], fn: setSt(x[0]) }; }) },
+      { row: [['sent', 'Заявка подана'], ['won', 'Выиграли'], ['lost', 'Проиграли']].map(function (x) { return { t: x[1], on: d.status === x[0], cls: x[0], fn: setSt(x[0]) }; }) },
+      d.status ? { t: 'Снять статус', fn: function () { d.status = ''; touch(d); re(); toast('Статус снят'); } } : null,
+      '-',
+      { t: d.note ? 'Изменить заметку' : 'Добавить заметку', fn: function () { noteDlg(d, re); } },
+      inPage ? null : d.fresh ? { t: 'Убрать «Новый от Claude»', fn: function () { delete d.fresh; touch(d); re(); } }
+        : { t: 'Пометить как новый', fn: function () { d.fresh = 1; touch(d); re(); } },
+      connected() && v.items.length ? { t: wOn ? 'Не следить за победителем' : 'Предложить поставку победителю', k: 'наши ' + fnum(v.share * 100, 0) + '%', fn: function () { wToggle(d); re(); } } : null,
+      '-',
+      { t: 'Скопировать сводку для MAX', fn: function () { copyText(sumText(d), 'Сводка скопирована — вставьте в MAX'); } },
+      { t: 'Скопировать список товаров', k: 'для закупщика', fn: function () { copyText(listText(d), 'Список скопирован'); } },
+      { t: 'Скопировать номер закупки', fn: function () { copyText(d.number, 'Номер скопирован'); } },
+      { t: 'Скопировать ссылку на расчёт', fn: function () { copyText(selfUrl(d.number), 'Ссылка скопирована'); } },
+      d.url ? { t: 'Открыть в ЕИС', fn: function () { window.open(d.url, '_blank', 'noopener'); } } : null,
+      points(d).length ? { t: 'Маршрут в Яндекс Картах', k: points(d).length + ' адр.', fn: function () { window.open(yRoute(points(d)), '_blank', 'noopener'); } } : null,
+      '-',
+      { t: 'Скачать файл расчёта', k: '.json', fn: function () { exportFile(d); } },
+      { t: 'Удалить расчёт…', dang: true, fn: function () { delDlg(d); } }
+    ];
+  }
+  function ctxLine(d, i) {
+    var it = d.items[i]; if (!it) return null;
+    var row = function () { return $('.lr[data-i="' + i + '"]'); };
+    return [
+      { t: 'Выбрать закупочную цену', fn: function () { pickDlg(i); } },
+      { t: 'Вписать цену руками', fn: function () { var r = row(), p = r && $('[data-pp]', r); if (p) { p.focus(); p.select(); } } },
+      it.purchase_price !== null && it.purchase_price !== undefined ? { t: 'Убрать цену в этой строке', fn: function () { it.purchase_price = null; delete it.src; refreshLine(i); touchSoon(d); toast('Цена убрана'); } } : null,
+      it.spec ? { t: S.tz[i] ? 'Скрыть требования ТЗ' : 'Показать требования ТЗ', fn: function () { var r = row(), b = r && $('[data-tz]', r); if (b) b.click(); } } : null,
+      '-',
+      { t: 'Скопировать название', fn: function () { copyText(it.name, 'Название скопировано'); } },
+      { t: 'Скопировать «товар — количество»', fn: function () { copyText(it.name + ' — ' + qty(it.quantity) + ' ' + it.unit, 'Скопировано'); } },
+      it.spec ? { t: 'Скопировать требования ТЗ', fn: function () { copyText(it.spec, 'Требования скопированы'); } } : null,
+      { t: 'Искать в Яндексе', fn: function () { window.open('https://yandex.ru/search/?text=' + encodeURIComponent(it.name + ' купить оптом'), '_blank', 'noopener'); } }
+    ];
+  }
+  function ctxWin(r) {
+    var rp = r.inn ? 'https://www.rusprofile.ru/search?query=' + encodeURIComponent(r.inn) : '';
+    var re = function () { wView(true); navSync(); };
+    return [
+      { t: 'Подробнее о закупке', fn: function () { wDetail(r); } },
+      { t: 'Коммерческое предложение', fn: function () { kpDlg(r); } },
+      { t: r.winner ? 'Изменить победителя' : 'Вписать победителя', fn: function () { wEditDlg(r); } },
+      S.db[r.id] ? { t: 'Открыть расчёт', fn: function () { go(r.id); } } : null,
+      '-', { head: 'Наша работа' },
+      { row: WMY.map(function (m) { return { t: m[1], on: (r.my || '') === m[0], fn: function () { r.my = m[0]; re(); wPatch(r, { my: m[0] }, 'Отмечено: ' + m[1]); } }; }) },
+      '-',
+      r.phone ? { t: 'Скопировать телефон', k: r.phone, fn: function () { copyText(r.phone, 'Телефон скопирован'); } } : null,
+      r.email ? { t: 'Скопировать почту', k: r.email, fn: function () { copyText(r.email, 'Почта скопирована'); } } : null,
+      r.inn ? { t: 'Скопировать ИНН победителя', k: r.inn, fn: function () { copyText(r.inn, 'ИНН скопирован'); } } : null,
+      rp ? { t: 'Найти в Руспрофайле', fn: function () { window.open(rp, '_blank', 'noopener'); } } : null,
+      { t: 'Скопировать номер закупки', fn: function () { copyText(r.id, 'Номер скопирован'); } },
+      { t: 'Открыть в ЕИС', fn: function () { window.open(wEis(r), '_blank', 'noopener'); } },
+      '-',
+      { t: 'Убрать из «Победителей»', dang: true, fn: function () { var el = $('[data-wcard="' + (window.CSS && CSS.escape ? CSS.escape(r.id) : r.id) + '"] [data-wdel]'); if (el) { el._arm = 1; el.click(); } } }
+    ];
+  }
+  function ctxMkCo(inn) {
+    var a = mkAgg().filter(function (x) { return x.inn === inn; })[0]; if (!a) return null; var c = a.c || {};
+    return [
+      { t: 'Открыть карточку компании', fn: function () { mkCo(inn); } },
+      '-',
+      { t: 'Скопировать ИНН', k: inn, fn: function () { copyText(inn, 'ИНН скопирован'); } },
+      (c.tel || []).length ? { t: 'Скопировать телефоны', k: c.tel[0], fn: function () { copyText(c.tel.join(', '), 'Телефоны скопированы'); } } : null,
+      (c.mail || []).length ? { t: 'Скопировать почту', k: c.mail[0], fn: function () { copyText(c.mail.join(', '), 'Почта скопирована'); } } : null,
+      { t: 'Скопировать название', fn: function () { copyText(a.name || inn, 'Название скопировано'); } },
+      '-',
+      { t: 'Руспрофайл', fn: function () { window.open(c.rp || 'https://www.rusprofile.ru/search?query=' + encodeURIComponent(inn), '_blank', 'noopener'); } },
+      { t: 'Все закупки в Контуре', fn: function () { window.open('https://zakupki.kontur.ru/participants/' + encodeURIComponent(inn) + '/Analysis', '_blank', 'noopener'); } }
+    ];
+  }
+  function ctxMkT(id) {
+    var t = S.mk && S.mk.t && S.mk.t[id]; if (!t) return null;
+    return [
+      { t: 'Открыть закупку', fn: function () { mkTn(id); } },
+      t.inn ? { t: 'Компания-победитель', k: t.win || t.inn, fn: function () { mkCo(t.inn); } } : null,
+      '-',
+      { t: 'Скопировать номер закупки', fn: function () { copyText(id, 'Номер скопирован'); } },
+      t.inn ? { t: 'Скопировать ИНН победителя', fn: function () { copyText(t.inn, 'ИНН скопирован'); } } : null,
+      '-',
+      { t: 'Открыть в Контуре', fn: function () { window.open('https://zakupki.kontur.ru/' + encodeURIComponent(id), '_blank', 'noopener'); } },
+      { t: 'Найти в ЕИС', fn: function () { window.open('https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=' + encodeURIComponent(id), '_blank', 'noopener'); } }
+    ];
+  }
+  function ctxOn(e) {
+    if (e.shiftKey) return;
+    var tg = e.target;
+    if (tg.closest('input,textarea,select,[contenteditable]')) return;
+    var sel = window.getSelection && String(window.getSelection()); if (sel && sel.trim()) return;
+    if (tg.closest('.cmenu')) { e.preventDefault(); return; }
+    var el, items = null, title = '';
+    if ((el = tg.closest('[data-open]'))) { var d = S.db[el.getAttribute('data-open')]; if (d) { items = ctxCalc(d); title = d.title || d.number; } }
+    else if ((el = tg.closest('.lr[data-i]')) && S.cur && S.db[S.cur]) { var i = +el.getAttribute('data-i'); items = ctxLine(S.db[S.cur], i); title = (S.db[S.cur].items[i] || {}).name; }
+    else if ((el = tg.closest('[data-wcard]')) && S.win) { var r = S.win[el.getAttribute('data-wcard')]; if (r) { items = ctxWin(r); title = r.title || r.id; } }
+    else if ((el = tg.closest('[data-mkc]'))) { items = ctxMkCo(el.getAttribute('data-mkc')); title = el.querySelector('b') ? el.querySelector('b').textContent : ''; }
+    else if ((el = tg.closest('[data-mkt]'))) { items = ctxMkT(el.getAttribute('data-mkt')); title = el.querySelector('b') ? el.querySelector('b').textContent : ''; }
+    else if ((el = tg.closest('[data-hopen]'))) { var hd = S.db[el.getAttribute('data-hopen')]; if (hd) { items = ctxCalc(hd); title = hd.title || hd.number; } }
+    else if (S.page === 'c' && S.cur && S.db[S.cur] && !tg.closest('a')) { items = ctxCalc(S.db[S.cur], true); title = S.db[S.cur].title || S.cur; }
+    if (!items) return;
+    e.preventDefault();
+    ctxShow(e.clientX, e.clientY, title, items);
+  }
 
   /* ───────── главная ───────── */
   function list() {
@@ -3320,6 +3481,10 @@
     var host = document.getElementById('fdc-root');
     if (!host) { host = document.createElement('div'); host.id = 'fdc-root'; document.body.appendChild(host); }
     host.innerHTML = '<div id="fdc"></div>'; S.root = host.firstChild;
+    S.root.addEventListener('contextmenu', ctxOn);
+    document.addEventListener('mousedown', function (e) { if (S.ctx && !e.target.closest('.cmenu')) ctxClose(); }, true);
+    window.addEventListener('scroll', function (e) { if (S.ctx && (e.target === document || e.target === window) && Math.abs(window.scrollY - S.ctxY) > 40) ctxClose(); }, true); window.addEventListener('resize', function () { ctxClose(); }); window.addEventListener('blur', function () { ctxClose(); });
+    window.addEventListener('hashchange', function () { ctxClose(); });
     S.api = String(window.FDC_API || '').trim(); if (!/^https:\/\//.test(S.api)) S.api = ls(LS.api);
     /* старый адрес скрипта (Code.gs v1, другой проект) → новый (18.11.2026) */
     if (MOVED[S.api]) S.api = MOVED[S.api];
