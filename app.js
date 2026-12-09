@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 48;
+  var VER = 49;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -424,6 +424,7 @@
     '#fdc .stbar i{position:absolute;top:4px;bottom:4px;left:0;border-radius:12px;background:var(--inv);opacity:0;transition:transform .45s var(--e),width .45s var(--e),background .3s,opacity .3s}',
     '#fdc .stbar.s-go i{background:#33521C}#fdc .stbar.s-skip i{background:#8A847A}#fdc .stbar.s-think i{background:var(--inv)}',
     '#fdc .totop{position:fixed;right:22px;bottom:26px;z-index:41;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--glass,rgba(255,255,255,.72));color:var(--ink,#1F1B16);border:1px solid rgba(0,0,0,.07);box-shadow:0 10px 26px -12px rgba(40,34,26,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;transform:translateY(16px) scale(.9);pointer-events:none;transition:opacity .3s,transform .4s var(--e),background .2s;cursor:pointer}#fdc .totop.on{opacity:1;transform:none;pointer-events:auto}#fdc .totop:hover{background:#fff}#fdc.dark .totop{background:rgba(40,36,31,.78);color:#E8E2D8;border-color:rgba(255,255,255,.08)}#fdc.dark .totop:hover{background:rgba(60,54,47,.9)}#fdc.hasst .totop{bottom:84px}@media(max-width:600px){#fdc .totop{right:14px;bottom:86px;width:40px;height:40px}#fdc.hasst .totop{bottom:132px}}',
+    '#fdc .fdc-osm{filter:grayscale(.55) saturate(.8) brightness(1.04) contrast(.92)}#fdc.dark .fdc-osm{filter:invert(.92) hue-rotate(180deg) grayscale(.5) brightness(.95) contrast(.9)}',
     '#fdc.hasst .fpill{bottom:80px}#fdc.hasst .toast{bottom:136px}#fdc.hasst #fdc-main{padding-bottom:70px}',
     '@media(max-width:600px){#fdc .stbar{bottom:12px}#fdc .stbar button{height:40px;font-size:13px}#fdc.hasst .fpill{bottom:72px}#fdc.hasst .toast{bottom:128px}}',
     '#fdc .cvn{display:block;font-size:11px;color:var(--mut);margin-top:2px;line-height:1.3}',
@@ -2957,7 +2958,7 @@
         if (!ok.length) return fail('Не нашёл адреса на карте — откройте их в Яндекс Картах');
         box.innerHTML = '';
         var m = L.map(box, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap, © CARTO' }).addTo(m);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'fdc-osm', attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
         var mk = [];
         pts.forEach(function (p, j) {
           if (num(p.lat) === null) return;
