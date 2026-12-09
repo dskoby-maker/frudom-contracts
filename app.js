@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 43;
+  var VER = 44;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -116,6 +116,12 @@
     '#fdc .find svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut2);pointer-events:none}',
     '#fdc .inp{width:100%;height:46px;border-radius:14px;border:1px solid transparent;background:var(--card);padding:0 16px;outline:0;transition:border-color .25s,box-shadow .25s,background .25s}',
     '#fdc .find .inp{padding-left:42px;height:44px}',
+    '#fdc .srt{position:relative;display:inline-flex;align-items:center;margin-left:auto;height:44px;border-radius:40px;background:var(--sf,var(--card));border:1px solid var(--gb,transparent);color:var(--ink);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}',
+    '#fdc .srt svg{position:absolute;left:14px;pointer-events:none;color:var(--mut2)}',
+    '#fdc .srt select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:600;height:100%;padding:0 34px 0 38px;border-radius:40px;cursor:pointer;outline:none;max-width:280px}',
+    '#fdc .srt:after{content:"";position:absolute;right:15px;top:50%;width:7px;height:7px;border-right:2px solid var(--mut2);border-bottom:2px solid var(--mut2);transform:translateY(-70%) rotate(45deg);pointer-events:none}',
+    '#fdc .srt select:focus-visible{box-shadow:0 0 0 2px var(--ink) inset}#fdc .srt option{color:#1a1a1a;background:#fff}#fdc.dark .srt option{color:#F3EEE7;background:#2a2622}',
+    '#fdc .srt + .find{margin-left:0}#fdc .pill.so{background:var(--inv);color:var(--invt)}',
     '#fdc textarea.inp{height:auto;min-height:200px;padding:14px 16px;resize:vertical;line-height:1.45;font-size:13px}',
     '#fdc .inp:focus{background:var(--fld);border-color:var(--ink);box-shadow:0 0 0 4px var(--acs)}',
     '#fdc .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}',
@@ -377,6 +383,7 @@
     '@keyframes fdc-pop{from{transform:translateY(100%)}}@keyframes fdc-popo{to{transform:translateY(100%)}}',
     '#fdc .sh .hd{padding:22px 20px 12px}#fdc .sh .bd{padding:0 20px 20px}#fdc .sh .ft{padding:14px 20px}',
     '#fdc .seg{margin-left:0;width:100%}#fdc .seg button{flex:1;padding:0 8px}',
+    '#fdc .srt{margin-left:0;order:3;flex:1 1 100%;height:40px}#fdc .srt select{max-width:none;width:100%;font-size:13.5px}#fdc .find{order:2}' +
     '#fdc .find{max-width:none;margin-left:0}#fdc .facts{grid-template-columns:1fr 1fr}#fdc .fact span{font-size:14px}#fdc .map{height:240px}',
     '#fdc .bar h2,#fdc .lhd h2{font-size:26px}#fdc .drop{padding:40px 18px 36px;border-radius:26px}#fdc .drop b{font-size:22px}',
     '#fdc .head{flex-wrap:wrap}#fdc .head .tx{flex-basis:100%}#fdc .head .hbtn{margin-right:auto}',
@@ -664,7 +671,7 @@
     if (days < 0) txt = 'срок прошёл';
     else if (days < 60) txt = 'ещё ' + days + ' ' + plural(days, 'день', 'дня', 'дней');
     else { var mo = Math.round(days / 30.4), y = Math.floor(mo / 12), r = mo % 12; txt = 'ещё ' + (y ? y + ' ' + plural(y, 'год', 'года', 'лет') + (r ? ' ' : '') : '') + (r ? r + ' мес.' : ''); }
-    return { full: best.full, txt: txt, src: src, gone: days < 0 };
+    return { full: best.full, txt: txt, src: src, gone: days < 0, t: best.t.getTime() };
   }
   function ptQ(p) { return p.lat && p.lng ? p.lat + ',' + p.lng : p.address || ''; }
   function yMap(p) { return p.lat && p.lng ? 'https://yandex.ru/maps/?pt=' + p.lng + ',' + p.lat + '&z=16&l=map' : 'https://yandex.ru/maps/?text=' + encodeURIComponent(p.address || ''); }
@@ -2292,19 +2299,68 @@
     return Object.keys(S.db).map(function (k) { return S.db[k]; }).filter(function (d) {
       if (S.hst === 'new') { if (!d.fresh) return false; } else if (S.hst && (d.status || '') !== (S.hst === '-' ? '' : S.hst)) return false;
       return !q || norm(d.title + ' ' + d.customer + ' ' + d.number + ' ' + (d.note || '')).indexOf(q) >= 0;
-    }).sort(function (a, b) {
-      var x = deadline(a.deadline), y = deadline(b.deadline), xl = x ? x.left : 9e15, yl = y ? y.left : 9e15;
-      if ((xl < 0) !== (yl < 0)) return xl < 0 ? 1 : -1;
-      if (xl < 0) return yl - xl;
-      return xl - yl || String(b.updated).localeCompare(String(a.updated));
-    });
+    }).map(function (d) { return { d: d, v: sortVal(d, S.sort) }; }).sort(function (a, b) {
+      return sortCmp(a, b) || byDl(a.d, b.d);
+    }).map(function (x) { return x.d; });
+  }
+  /* Сортировка расчётов на главной (VER 44): выбор запоминается на устройстве (fdc-sort). */
+  var SORTS = [
+    ['dl', 'Срок подачи — ближе'], ['new', 'Добавлены — новые'], ['old', 'Добавлены — старые'], ['upd', 'Изменены — недавно'],
+    ['nmck', 'НМЦК — дороже'], ['nmcka', 'НМЦК — дешевле'], ['profit', 'Прибыль — больше'], ['margin', 'Маржа % — выше'], ['roi', 'ROI — выше'],
+    ['ours', 'Наших позиций — больше'], ['prices', 'Цены заполнены — больше'], ['term', 'Контракт кончается — раньше'], ['az', 'По названию А–Я']
+  ];
+  function byDl(a, b) {
+    var x = deadline(a.deadline), y = deadline(b.deadline), xl = x ? x.left : 9e15, yl = y ? y.left : 9e15;
+    if ((xl < 0) !== (yl < 0)) return xl < 0 ? 1 : -1;
+    if (xl < 0) return yl - xl;
+    return xl - yl || String(b.updated).localeCompare(String(a.updated));
+  }
+  /* значение для сортировки: число (больше — выше) или null — в конец списка */
+  function sortVal(d, k) {
+    var t = function (s) { var v = new Date(s || '').getTime(); return isNaN(v) ? null : v; }, c;
+    switch (k) {
+      case 'new': return t(d.added || d.updated);
+      case 'old': var o = t(d.added || d.updated); return o === null ? null : -o;
+      case 'upd': return t(d.updated);
+      case 'nmck': return num(d.nmck);
+      case 'nmcka': var n = num(d.nmck); return n === null ? null : -n;
+      case 'profit': c = calc(d); return c.known ? c.profit + (c.full ? 1e12 : 0) : null;
+      case 'margin': c = calc(d); return c.known ? c.margin + (c.full ? 1e3 : 0) : null;
+      case 'roi': c = calc(d); return c.roi === null ? null : c.roi + (c.full ? 1e6 : 0);
+      case 'ours': var v = vegOf(d); return v.items.length ? v.share * 1e12 + v.sum : 0;
+      case 'prices': return d.items.length ? calc(d).known / d.items.length : null;
+      case 'term': var m = termOf(d); return m ? -m.t : null;
+      case 'az': return null;
+    }
+    return null;
+  }
+  function sortCmp(a, b) {
+    var k = S.sort;
+    if (!k || k === 'dl') return 0;
+    if (k === 'az') return String(a.d.title || '').localeCompare(String(b.d.title || ''), 'ru');
+    if (a.v === null && b.v === null) return 0;
+    if (a.v === null) return 1; if (b.v === null) return -1;
+    return b.v - a.v;
+  }
+  function sortHtml() {
+    return '<label class="srt" title="Сортировка расчётов"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>' +
+      '<select data-sort aria-label="Сортировка">' + SORTS.map(function (x) { return '<option value="' + x[0] + '"' + ((S.sort || 'dl') === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></label>';
+  }
+  /* плашка с тем, по чему сейчас отсортировано (если этого нет на карточке) */
+  function sortPill(d) {
+    var k = S.sort, c;
+    if (k === 'margin') { c = calc(d); return c.known ? '<span class="pill so">маржа ' + fnum(c.margin * 100, 1) + '%' + (c.full ? '' : ' (не все цены)') + '</span>' : ''; }
+    if (k === 'roi') { c = calc(d); return c.roi !== null ? '<span class="pill so">ROI ' + fnum(c.roi * 100, 0) + '%' + (c.full ? '' : ' (не все цены)') + '</span>' : ''; }
+    if (k === 'term') { var m = termOf(d); return m ? '<span class="pill so" title="' + esc(m.src) + '">контракт до ' + esc(m.full) + '</span>' : ''; }
+    if (k === 'upd' && d.updated) return '<span class="pill so">изменён ' + esc(dtRu(d.updated)) + '</span>';
+    return '';
   }
   function cardHtml(d, i) {
     var c = calc(d), dl = deadline(d.deadline), share = d.items.length ? c.known / d.items.length : 0;
     return '<button class="card' + (dl && dl.cls === 'gone' ? ' gone' : '') + (d.fresh ? ' fresh' : '') + '" data-open="' + esc(d.number) + '" style="animation-delay:' + Math.min(i * 40, 400) + 'ms">' +
       '<div><div class="t">' + esc(d.title || 'Закупка ' + d.number) + '</div><div class="c">' + esc(d.customer || '№ ' + d.number) + '</div>' + (d.added ? '<div class="c dz">разбор ' + esc(dtRu(d.added)) + '</div>' : '') + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (d.fresh ? '<span class="pill nw" title="Добавил Claude, вы ещё не открывали"><i></i>Новый от Claude</span>' : '') + (dl ? '<span class="pill ' + dl.cls + '" title="' + esc(dl.full) + '">' + esc(dl.txt) + '</span>' : '') +
-      '<span class="pill">−' + fnum(d.cut || 0, 1) + '%</span>' + (function () { var v = vegOf(d); return v.items.length && v.share < 0.999 ? '<span class="pill veg" title="Наши позиции (овощи, фрукты): ' + rub(v.sum) + (wWant(d) ? ' · следим за победителем' : '') + '">наши ' + fnum(v.share * 100, 0) + '%' + (wWant(d) ? ' ✓' : '') + '</span>' : ''; })() + (d.status ? '<span class="pill st ' + d.status + '">' + esc(ST_K[d.status]) + '</span>' : '') + (d.note ? '<span class="pill" title="' + esc(d.note) + '">заметка</span>' : '') + '</div>' +
+      '<span class="pill">−' + fnum(d.cut || 0, 1) + '%</span>' + sortPill(d) + (function () { var v = vegOf(d); return v.items.length && v.share < 0.999 ? '<span class="pill veg" title="Наши позиции (овощи, фрукты): ' + rub(v.sum) + (wWant(d) ? ' · следим за победителем' : '') + '">наши ' + fnum(v.share * 100, 0) + '%' + (wWant(d) ? ' ✓' : '') + '</span>' : ''; })() + (d.status ? '<span class="pill st ' + d.status + '">' + esc(ST_K[d.status]) + '</span>' : '') + (d.note ? '<span class="pill" title="' + esc(d.note) + '">заметка</span>' : '') + '</div>' +
       '<div class="nums"><div><small>НМЦК</small><b>' + rub(d.nmck) + '</b></div><div style="text-align:right"><small>' + (c.full ? 'Прибыль' : 'Цены: ' + c.known + ' из ' + d.items.length) + '</small>' +
       (c.full ? '<b class="' + (c.profit < 0 ? 'neg' : 'pos') + '">' + rub(c.profit) + '</b>' : '<b class="mut">—</b>') + '</div></div>' +
       '<div class="prog"><i style="width:' + Math.round(share * 100) + '%"></i></div></button>';
@@ -2319,7 +2375,7 @@
       '<div class="aihome">' + (aiOn() ? '<span class="dt on"></span>Разбор ИИ подключён · <button class="lnkb" data-aiset>настройки</button>' : '<span class="dt"></span>Разбор ИИ для архивов 223-ФЗ · <button class="lnkb" data-aiset>подключить Claude</button>') + '</div>' +
       '<input type="file" accept=".json,application/json,.txt,.zip,application/zip" multiple hidden data-file></div>' +
       (all ? '<div class="bar"><h2>Расчёты <span class="mut" style="font-weight:600">' + all + '</span></h2>' +
-        (all > 4 ? '<label class="find">' + IC.find + '<input class="inp" data-q placeholder="Поиск по названию или заказчику" value="' + esc(S.q) + '"></label>' : '') + '</div>' +
+        (all > 1 ? sortHtml() : '') + (all > 4 ? '<label class="find">' + IC.find + '<input class="inp" data-q placeholder="Поиск по названию или заказчику" value="' + esc(S.q) + '"></label>' : '') + '</div>' +
         hstHtml() + '<div class="grid" data-grid>' + (ids.length ? ids.map(cardHtml).join('') : '<div class="empty">Ничего не нашлось</div>') + '</div>' :
         '<div class="empty">Здесь появятся ваши расчёты.<br>Сохраняются на этом устройстве' + (connected() ? ' и в таблице «Контракты ФД»' : '') + '.</div>') +
       '</div></div>';
@@ -2333,6 +2389,11 @@
     var ib = $('[data-inst]'); if (ib) ib.onclick = function () { if (!S.bip) return; S.bip.prompt(); S.bip.userChoice.then(function (r) { if (r && r.outcome === 'accepted') toast('Приложение «Контракты» установлено'); S.bip = null; home(true); }); };
     ['dragenter', 'dragover'].forEach(function (ev) { dz.addEventListener(ev, function () { dz.classList.add('on'); }); });
     ['dragleave', 'drop'].forEach(function (ev) { dz.addEventListener(ev, function () { dz.classList.remove('on'); }); });
+    var so = $('[data-sort]');
+    if (so) so.onchange = function () {
+      S.sort = so.value; ls('fdc-sort', S.sort === 'dl' ? null : S.sort);
+      var g = $('[data-grid]'), l = list(); g.innerHTML = l.length ? l.map(cardHtml).join('') : '<div class="empty">Ничего не нашлось</div>'; bindCards();
+    };
     var qi = $('[data-q]');
     if (qi) qi.oninput = function () {
       S.q = qi.value; var g = $('[data-grid]'), l = list();
@@ -3263,6 +3324,7 @@
     /* старый адрес скрипта (Code.gs v1, другой проект) → новый (18.11.2026) */
     if (MOVED[S.api]) S.api = MOVED[S.api];
     S.pass = ls(LS.pass);
+    S.sort = ls('fdc-sort') || 'dl'; if (!SORTS.some(function (x) { return x[0] === S.sort; })) S.sort = 'dl';
     var th = ls('fdc-theme'); S.dark = th ? th === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     S.root.classList.toggle('dark', S.dark);
     var B = IDB.boot || {};
