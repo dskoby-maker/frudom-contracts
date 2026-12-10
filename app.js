@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 50;
+  var VER = 51;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -744,8 +744,8 @@
   /* ───────── связь со скриптом таблицы ───────── */
   function connected() { return !!(S.api && S.pass); }
   function api(a, data) {
-    var body = { a: a, pass: S.pass }; for (var k in (data || {})) body[k] = data[k];
-    return fetch(S.api, { method: 'POST', body: JSON.stringify(body), redirect: 'follow' })
+    var body = { a: a, pass: S.pass }, sig = data && data._sig; for (var k in (data || {})) if (k !== '_sig') body[k] = data[k];
+    return fetch(S.api, { method: 'POST', body: JSON.stringify(body), redirect: 'follow', signal: sig || undefined })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (!j.ok && j.err === 'pass') { S.pass = ''; ls(LS.pass, null); S.pst = 'pass'; S.sync = 'local'; paintPst(); throw new Error('pass'); }
@@ -3223,7 +3223,13 @@
       var next = function () {
         if (i >= out.length) { fin(); pkLoad(); return; }
         var part = out.slice(i, i + 30); i += 30;
-        return api('mkput', { rows: part }).then(function (j) { R.saved += (j.added || 0) + (j.updated || 0); R.added += j.added || 0; return next(); });
+        /* ответ таблицы иногда зависает навсегда — ждём 60 с и шлём пачку заново (mkput по ключу, повтор не задваивает) */
+        var put = function (k) {
+          var ac = window.AbortController ? new AbortController() : null, tm;
+          var t = new Promise(function (_, no) { tm = setTimeout(function () { if (ac) ac.abort(); no(new Error('таблица не ответила')); }, 60000); });
+          return Promise.race([api('mkput', { rows: part, _sig: ac && ac.signal }), t]).then(function (j) { clearTimeout(tm); return j; }, function (e) { clearTimeout(tm); if (k < 3 && e.message !== 'pass') { R.retry = (R.retry || 0) + 1; return put(k + 1); } throw e; });
+        };
+        return put(1).then(function (j) { R.saved += (j.added || 0) + (j.updated || 0); R.added += j.added || 0; return next(); });
       };
       return next();
     }).catch(fin);
