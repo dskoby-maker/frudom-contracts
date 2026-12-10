@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 44;
+  var VER = 50;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -116,6 +116,12 @@
     '#fdc .find svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut2);pointer-events:none}',
     '#fdc .inp{width:100%;height:46px;border-radius:14px;border:1px solid transparent;background:var(--card);padding:0 16px;outline:0;transition:border-color .25s,box-shadow .25s,background .25s}',
     '#fdc .find .inp{padding-left:42px;height:44px}',
+    '#fdc .srt{position:relative;display:inline-flex;align-items:center;margin-left:auto;height:44px;border-radius:40px;background:var(--sf,var(--card));border:1px solid var(--gb,transparent);color:var(--ink);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}',
+    '#fdc .srt svg{position:absolute;left:14px;pointer-events:none;color:var(--mut2)}',
+    '#fdc .srt select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:600;height:100%;padding:0 34px 0 38px;border-radius:40px;cursor:pointer;outline:none;max-width:280px}',
+    '#fdc .srt:after{content:"";position:absolute;right:15px;top:50%;width:7px;height:7px;border-right:2px solid var(--mut2);border-bottom:2px solid var(--mut2);transform:translateY(-70%) rotate(45deg);pointer-events:none}',
+    '#fdc .srt select:focus-visible{box-shadow:0 0 0 2px var(--ink) inset}#fdc .srt option{color:#1a1a1a;background:#fff}#fdc.dark .srt option{color:#F3EEE7;background:#2a2622}',
+    '#fdc .srt + .find{margin-left:0}#fdc .pill.so{background:var(--inv);color:var(--invt)}',
     '#fdc textarea.inp{height:auto;min-height:200px;padding:14px 16px;resize:vertical;line-height:1.45;font-size:13px}',
     '#fdc .inp:focus{background:var(--fld);border-color:var(--ink);box-shadow:0 0 0 4px var(--acs)}',
     '#fdc .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}',
@@ -292,6 +298,16 @@
     '#fdc .brk b{font-weight:650;letter-spacing:-.02em}',
     '#fdc .brk .s{border-top:1px solid var(--line);padding-top:12px;font-weight:650}',
     '/* уведомление и плавающая плашка */',
+    '#fdc .cmenu{position:fixed;z-index:210;min-width:290px;max-width:360px;max-height:calc(100vh - 16px);overflow:auto;padding:6px;border-radius:16px;background:var(--glass);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border:1px solid var(--line);box-shadow:0 24px 60px -18px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.08);color:var(--ink);font-size:13px;animation:fdc-cm .14s ease-out both;transform-origin:top left}',
+    '#fdc .cmenu.out{opacity:0;transition:opacity .14s}@keyframes fdc-cm{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}',
+    '#fdc .cmt{padding:7px 10px 6px;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}',
+    '#fdc .cmh{padding:6px 10px 3px;font-size:11px;color:var(--mut)}#fdc .cms{height:1px;background:var(--line);margin:5px 4px}',
+    '#fdc .cmi{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:8px 10px;border-radius:10px;cursor:pointer}',
+    '#fdc .cmi small{color:var(--mut);font-size:11px;max-width:130px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#fdc .cmi:hover,#fdc .cmi:focus-visible{background:var(--acs);outline:none}#fdc .cmi.dang{color:var(--bad)}#fdc .cmi.dang:hover{background:var(--badb)}',
+    '#fdc .cmr{display:flex;flex-wrap:wrap;gap:4px;padding:3px 6px}#fdc .cmr button{border:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:12px;padding:5px 10px;border-radius:999px;cursor:pointer}',
+    '#fdc .cmr button:hover,#fdc .cmr button:focus-visible{background:var(--acs);outline:none}#fdc .cmr button.on{background:var(--inv);color:var(--invt);border-color:transparent}',
+    '#fdc .cmf{padding:6px 10px 3px;font-size:10px;color:var(--mut2)}@media(hover:none){#fdc .cmf{display:none}#fdc .cmi{padding:11px 12px}}',
     '#fdc .toast{position:fixed;left:50%;bottom:92px;z-index:200;transform:translate(-50%,16px);opacity:0;background:var(--inv);color:var(--invt);padding:12px 18px;border-radius:14px;font-size:12px;font-weight:500;box-shadow:0 18px 40px -16px rgba(0,0,0,.5);transition:opacity .35s,transform .5s var(--e);pointer-events:none;max-width:calc(100vw - 32px)}',
     '#fdc .toast.on{opacity:1;transform:translate(-50%,0)}',
     '#fdc .fpill{position:fixed;left:50%;bottom:22px;z-index:40;transform:translate(-50%,140%);opacity:0;display:flex;align-items:center;gap:12px;height:54px;padding:0 22px;border-radius:18px;background:var(--taupe);color:#F3F1EC;font-size:13px;font-weight:500;white-space:nowrap;box-shadow:0 20px 44px -16px rgba(40,34,26,.6);transition:transform .55s var(--e),opacity .4s,background .4s;max-width:calc(100vw - 28px)}',
@@ -326,9 +342,9 @@
     '#fdc .stc button,#fdc .hst button{height:34px;padding:0 13px;border-radius:11px;font-size:12.5px;font-weight:500;background:var(--card);color:var(--ink2);transition:background .25s,color .25s,transform .2s var(--e)}',
     '#fdc .stc button:hover,#fdc .hst button:hover{background:var(--card2)}#fdc .stc button:active,#fdc .hst button:active{transform:scale(.93)}',
     '#fdc .stc button.on,#fdc .hst button.on{background:var(--inv);color:var(--invt)}',
-    '#fdc .stc button.won.on,#fdc .hst button.won.on{background:#33521C}#fdc .stc button.lost.on,#fdc .hst button.lost.on{background:#8F2715}#fdc .stc button.sent.on,#fdc .hst button.sent.on{background:var(--olive)}#fdc .stc button.skip.on,#fdc .hst button.skip.on{background:var(--mut)}',
+    '#fdc .stc button.won.on,#fdc .hst button.won.on{background:#33521C}#fdc .stc button.lost.on,#fdc .hst button.lost.on{background:#8F2715}#fdc .stc button.sent.on,#fdc .hst button.sent.on{background:var(--olive)}#fdc .stc button.skip.on,#fdc .hst button.skip.on{background:#7A1F1F;color:#fff}',
     '#fdc .hst{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 16px}#fdc .hst b{font-weight:500;opacity:.55;margin-left:6px}',
-    '#fdc .pill.st.go{background:var(--inv);color:var(--invt)}#fdc .pill.st.sent{background:#E5E9D3;color:#4A5420}#fdc .pill.st.won{background:var(--okb);color:var(--ok)}#fdc .pill.st.lost{background:var(--badb);color:var(--bad)}#fdc .pill.st.skip{color:var(--mut2)}',
+    '#fdc .pill.st.go{background:var(--inv);color:var(--invt)}#fdc .pill.st.sent{background:#E5E9D3;color:#4A5420}#fdc .pill.st.won{background:var(--okb);color:var(--ok)}#fdc .pill.st.lost{background:var(--badb);color:var(--bad)}#fdc .pill.st.skip{background:#7A1F1F;color:#fff}#fdc .card.skip{box-shadow:var(--gsh),0 0 0 2px #7A1F1F inset;background-image:linear-gradient(rgba(122,31,31,.07),rgba(122,31,31,.07))}#fdc .card.skip .t{color:#7A1F1F}#fdc .card.sgo{box-shadow:var(--gsh),0 0 0 2px #8DBA6A inset;background-image:linear-gradient(rgba(110,170,80,.10),rgba(110,170,80,.10))}#fdc .card.snone{box-shadow:var(--gsh),0 0 0 2px #E2C86A inset;background-image:linear-gradient(rgba(235,200,80,.11),rgba(235,200,80,.11))}#fdc .card.snone.fresh{box-shadow:var(--gsh),0 0 0 2px var(--olive) inset}',
     '#fdc textarea.inp.nt{flex:1;min-width:240px;min-height:34px;height:34px;padding:7px 13px;border-radius:11px;font-size:13.5px;line-height:1.4;resize:none;background:var(--sf)}',
     '#fdc .tgm{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;font-size:13px;color:var(--mut)}#fdc .tgm:empty{display:none}',
     '#fdc .tgm span{margin-right:4px}#fdc .tgm button{height:30px;padding:0 11px;border-radius:10px;font-size:12px;font-weight:500;background:var(--card);color:var(--ink);transition:background .25s,transform .2s var(--e)}',
@@ -377,6 +393,7 @@
     '@keyframes fdc-pop{from{transform:translateY(100%)}}@keyframes fdc-popo{to{transform:translateY(100%)}}',
     '#fdc .sh .hd{padding:22px 20px 12px}#fdc .sh .bd{padding:0 20px 20px}#fdc .sh .ft{padding:14px 20px}',
     '#fdc .seg{margin-left:0;width:100%}#fdc .seg button{flex:1;padding:0 8px}',
+    '#fdc .srt{margin-left:0;order:3;flex:1 1 100%;height:40px}#fdc .srt select{max-width:none;width:100%;font-size:13.5px}#fdc .find{order:2}' +
     '#fdc .find{max-width:none;margin-left:0}#fdc .facts{grid-template-columns:1fr 1fr}#fdc .fact span{font-size:14px}#fdc .map{height:240px}',
     '#fdc .bar h2,#fdc .lhd h2{font-size:26px}#fdc .drop{padding:40px 18px 36px;border-radius:26px}#fdc .drop b{font-size:22px}',
     '#fdc .head{flex-wrap:wrap}#fdc .head .tx{flex-basis:100%}#fdc .head .hbtn{margin-right:auto}',
@@ -406,6 +423,8 @@
     '#fdc .stbar button.on{color:var(--invt)}#fdc .stbar button:active{transform:scale(.96)}',
     '#fdc .stbar i{position:absolute;top:4px;bottom:4px;left:0;border-radius:12px;background:var(--inv);opacity:0;transition:transform .45s var(--e),width .45s var(--e),background .3s,opacity .3s}',
     '#fdc .stbar.s-go i{background:#33521C}#fdc .stbar.s-skip i{background:#8A847A}#fdc .stbar.s-think i{background:var(--inv)}',
+    '#fdc .totop{position:fixed;right:22px;bottom:26px;z-index:41;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--glass,rgba(255,255,255,.72));color:var(--ink,#1F1B16);border:1px solid rgba(0,0,0,.07);box-shadow:0 10px 26px -12px rgba(40,34,26,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;transform:translateY(16px) scale(.9);pointer-events:none;transition:opacity .3s,transform .4s var(--e),background .2s;cursor:pointer}#fdc .totop.on{opacity:1;transform:none;pointer-events:auto}#fdc .totop:hover{background:#fff}#fdc.dark .totop{background:rgba(40,36,31,.78);color:#E8E2D8;border-color:rgba(255,255,255,.08)}#fdc.dark .totop:hover{background:rgba(60,54,47,.9)}#fdc.hasst .totop{bottom:84px}@media(max-width:600px){#fdc .totop{right:14px;bottom:86px;width:40px;height:40px}#fdc.hasst .totop{bottom:132px}}',
+    '#fdc .fdc-osm{filter:grayscale(.55) saturate(.8) brightness(1.04) contrast(.92)}#fdc.dark .fdc-osm{filter:invert(.92) hue-rotate(180deg) grayscale(.5) brightness(.95) contrast(.9)}',
     '#fdc.hasst .fpill{bottom:80px}#fdc.hasst .toast{bottom:136px}#fdc.hasst #fdc-main{padding-bottom:70px}',
     '@media(max-width:600px){#fdc .stbar{bottom:12px}#fdc .stbar button{height:40px;font-size:13px}#fdc.hasst .fpill{bottom:72px}#fdc.hasst .toast{bottom:128px}}',
     '#fdc .cvn{display:block;font-size:11px;color:var(--mut);margin-top:2px;line-height:1.3}',
@@ -430,7 +449,7 @@
     '#fdc.dark .tile.big.pos{background:#3B5A26;color:#F3EEE7}#fdc.dark .tile.big.neg{background:#8C3221;color:#F3EEE7}#fdc.dark .tile.big.pos .lnkb,#fdc.dark .tile.big.neg .lnkb{color:#F3EEE7}',
     '#fdc.dark .stc button.won.on,#fdc.dark .hst button.won.on,#fdc.dark .stbar.s-go i{background:#3B5A26}#fdc.dark .stc button.lost.on,#fdc.dark .hst button.lost.on{background:#8C3221}#fdc.dark .stc button.won.on,#fdc.dark .hst button.won.on,#fdc.dark .stc button.lost.on,#fdc.dark .hst button.lost.on{color:#F3EEE7}',
     '#fdc.dark .pill.st.sent{background:rgba(180,188,120,.14);color:#C9D08F}#fdc.dark .pmc.pos b{color:#A9C27E}#fdc.dark .fpill{color:#F3EEE7}',
-    '#fdc.dark .card,#fdc.dark .tile,#fdc.dark .panel{box-shadow:none}#fdc.dark img{opacity:.92}',
+    '#fdc.dark .card,#fdc.dark .tile,#fdc.dark .panel{box-shadow:none}#fdc.dark .card.skip{box-shadow:0 0 0 2px #B4483C inset;background-image:linear-gradient(rgba(180,72,60,.12),rgba(180,72,60,.12))}#fdc.dark .card.skip .t{color:#E89A8E}#fdc.dark .card.sgo{box-shadow:0 0 0 2px #6E9A4E inset;background-image:linear-gradient(rgba(110,170,80,.12),rgba(110,170,80,.12))}#fdc.dark .card.snone{box-shadow:0 0 0 2px #A8903E inset;background-image:linear-gradient(rgba(220,180,60,.10),rgba(220,180,60,.10))}#fdc.dark .card.snone.fresh{box-shadow:0 0 0 2px #B4BC78 inset}#fdc.dark .pill.st.skip,#fdc.dark .stc button.skip.on,#fdc.dark .hst button.skip.on{background:#9A2D24;color:#fff}#fdc.dark img{opacity:.92}',
     '#fdc .thm{position:relative;flex:none;width:46px;height:26px;border-radius:13px;background:var(--card);margin-right:10px;cursor:pointer;transition:background .35s var(--e)}#fdc .thm i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--sf);box-shadow:0 2px 6px -2px rgba(0,0,0,.35);display:grid;place-items:center;transition:transform .45s var(--e),background .35s}#fdc .thm svg{width:12px;height:12px;color:var(--mut)}#fdc.dark .thm i{transform:translateX(20px);background:var(--inv)}#fdc.dark .thm svg{color:var(--invt)}#fdc .thm:focus-visible{outline:2px solid var(--ink);outline-offset:2px}',
     '#fdc.dark .tile.big:not(.pos):not(.neg) small,#fdc.dark .tile.big:not(.pos):not(.neg) em{color:rgba(29,25,21,.62)}#fdc.dark .tile.big:not(.pos):not(.neg) em.roi{color:rgba(29,25,21,.85)}#fdc.dark .stbar.s-go button.on,#fdc.dark .stbar.s-skip button.on{color:#F3EEE7}#fdc.dark .stbar.s-skip i{background:#5B5249}',
     '#fdc .pst{min-width:0;flex:0 1 auto}@media(max-width:600px){#fdc .top .w{gap:6px}#fdc .thm{margin-right:2px;width:42px}#fdc.dark .thm i{transform:translateX(16px)}#fdc .pst{max-width:none}}@media(max-width:400px){#fdc .brand .bt2{display:none}}',
@@ -665,7 +684,7 @@
     if (days < 0) txt = 'срок прошёл';
     else if (days < 60) txt = 'ещё ' + days + ' ' + plural(days, 'день', 'дня', 'дней');
     else { var mo = Math.round(days / 30.4), y = Math.floor(mo / 12), r = mo % 12; txt = 'ещё ' + (y ? y + ' ' + plural(y, 'год', 'года', 'лет') + (r ? ' ' : '') : '') + (r ? r + ' мес.' : ''); }
-    return { full: best.full, txt: txt, src: src, gone: days < 0 };
+    return { full: best.full, txt: txt, src: src, gone: days < 0, t: best.t.getTime() };
   }
   function ptQ(p) { return p.lat && p.lng ? p.lat + ',' + p.lng : p.address || ''; }
   function yMap(p) { return p.lat && p.lng ? 'https://yandex.ru/maps/?pt=' + p.lng + ',' + p.lat + '&z=16&l=map' : 'https://yandex.ru/maps/?text=' + encodeURIComponent(p.address || ''); }
@@ -827,7 +846,7 @@
       (j.files || []).forEach(function (f) {
         chain = chain.then(function () {
           var r, err = '';
-          try { r = importData(parseText(f.data)); r.d.fresh = 1; touch(r.d); ok.push(r.d.number); } catch (e) { err = String(e.message || e); bad.push(f.name); }
+          try { r = importData(parseText(f.data)); if (!r.upd && !r.d.status) { r.d.fresh = 1; touch(r.d); } ok.push(r.d.number); } catch (e) { err = String(e.message || e); bad.push(f.name); }
           return api('inboxDone', { id: f.id, ok: !err, err: err }).catch(function () { /* пусто */ });
         });
       });
@@ -909,6 +928,7 @@
       if (!d.months && old.months) d.months = old.months;
       if (!d.status && old.status) d.status = old.status; if (!d.note && old.note) d.note = old.note; if (!d.logi && old.logi) d.logi = old.logi;
       if (!d.info && old.info) d.info = old.info;
+      if (old.fresh && !d.status) d.fresh = old.fresh; /* «новый» не возвращаем, если уже открывали или ставили статус */
       var specs = {}; old.items.forEach(function (x) { if (x.spec) specs[norm(x.name)] = x.spec; });
       d.items.forEach(function (x) { if (!x.spec && specs[norm(x.name)]) x.spec = specs[norm(x.name)]; });
     }
@@ -931,7 +951,7 @@
       chain = chain.then(function () {
         if (f.size > 3e6) throw new Error('файл больше 3 МБ');
         return f.text();
-      }).then(function (t) { done.push(importData(parseText(t))); })
+      }).then(function (t) { var r = importData(parseText(t)); delete r.d.fresh; done.push(r); })
         .catch(function (e) { errs.push(f.name + ': ' + e.message); });
     });
     chain.then(function () {
@@ -1832,13 +1852,15 @@
   }
   function wStripBind(d) {
     var b = $('[data-wtg]'); if (!b || !d) return;
-    b.onclick = function () {
+    b.onclick = function () { wToggle(d); var el = $('[data-wst]'); if (el) { el.outerHTML = wStripHtml(d); wStripBind(d); } };
+  }
+  function wToggle(d) {
+    {
       var no = wNo(), on = wWant(d) && !no[d.number];
       if (on) { d.watch = -1; no[d.number] = 1; ls(WNO, JSON.stringify(no)); if (S.win && S.win[d.number]) { api('wdel', { id: d.number }).catch(function () { /* пусто */ }); delete S.win[d.number]; } toast('Больше не следим за этой закупкой'); }
       else { d.watch = 1; delete no[d.number]; ls(WNO, JSON.stringify(no)); if (S.win) { delete S.win[d.number]; wSync(); } else wLoad(); toast('Добавлено во вкладку «Победители» — итоги проверит офисный компьютер'); }
       touch(d); navSync();
-      var el = $('[data-wst]'); if (el) { el.outerHTML = wStripHtml(d); wStripBind(d); }
-    };
+    }
   }
   function wAge(s) { var t = new Date(String(s).replace(' ', 'T') + '+03:00'); return isNaN(t) ? null : Date.now() - t.getTime(); }
   function agoTxt(ms) { var m = Math.round(ms / 60e3); return m < 2 ? 'только что' : m < 60 ? m + ' мин назад' : m < 48 * 60 ? Math.round(m / 60) + ' ч назад' : Math.round(m / 1440) + ' дн. назад'; }
@@ -2181,7 +2203,7 @@
       '<a href="#win" data-nav="win"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3a3 3 0 0 1-3 4M7 5H4a3 3 0 0 0 3 4"/></svg>Победители<i data-wn2></i></a>' +
       '<a href="#market" data-nav="market"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Рынок</a>' +
       '<a href="#history" data-nav="history"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>История</a></nav>' +
-      '<div class="toast"></div><button class="fpill" data-fp></button><div class="stbar" data-stbar><i></i></div><div class="dragov">Отпустите — добавлю закупку</div>';
+      '<div class="toast"></div><button class="fpill" data-fp></button><button class="totop" data-totop aria-label="Наверх" title="Наверх"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><div class="stbar" data-stbar><i></i></div><div class="dragov">Отпустите — добавлю закупку</div>';
     $('[data-fp]').onclick = function () { var t = S.fpGo; if (t) t(); };
     $('[data-home]').onclick = function (e) { e.preventDefault(); go(''); };
     $$('[data-nav]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); var t = a.getAttribute('data-nav'); if (t) { if (location.hash !== '#' + t) location.hash = '#' + t; else route(); } else go(''); }; });
@@ -2189,7 +2211,8 @@
     $('[data-thm]').onclick = function () { themeSet(!S.dark, true); };
     themeSet(S.dark);
     paintPst();
-    window.addEventListener('scroll', function () { var t = $('.top'); if (t) t.classList.toggle('sc', window.scrollY > 40); }, { passive: true });
+    window.addEventListener('scroll', function () { var t = $('.top'); if (t) t.classList.toggle('sc', window.scrollY > 40); var u = $('[data-totop]'); if (u) u.classList.toggle('on', window.scrollY > 600); }, { passive: true });
+    $('[data-totop]').onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); };
     var dc = 0, ov = $('.dragov');
     var isFile = function (e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; };
     document.addEventListener('dragenter', function (e) { if (!isFile(e)) return; e.preventDefault(); dc++; ov.classList.add('on'); });
@@ -2282,7 +2305,7 @@
     };
     $$('button', b).forEach(function (x) {
       x.onclick = function () {
-        var k = x.getAttribute('data-st'); d.status = d.status === k ? '' : k; mark();
+        var k = x.getAttribute('data-st'); d.status = d.status === k ? '' : k; if (d.status) delete d.fresh; mark();
         var sp = $('[data-stp]'); if (sp) { sp.className = 'pill st ' + d.status; sp.hidden = !d.status; sp.textContent = ST_K[d.status] || ''; }
         touch(d); toast(d.status ? 'Статус: ' + ST_K[d.status] : 'Статус снят');
       };
@@ -2291,25 +2314,223 @@
   }
   function fpSet(html, cls) { var fp = $('[data-fp]'); if (!fp) return; if (fp._h !== html) { fp._h = html; fp.innerHTML = html; } fp.className = 'fpill ' + (cls || '') + (fp.classList.contains('on') ? ' on' : ''); }
 
+
+  /* ───────── меню по правому клику (VER 44) ─────────
+   * ПКМ (на телефоне Android — долгое нажатие) по карточке расчёта, строке товара, карточке «Победителей»,
+   * строке «Рынка» и «Истории» открывает меню действий. Shift + ПКМ, поля ввода и выделенный текст — обычное меню браузера. */
+  function ctxClose() { var m = S.ctx; if (!m) return; S.ctx = null; m.classList.add('out'); setTimeout(function () { m.remove(); }, 140); document.removeEventListener('keydown', ctxKey, true); }
+  function ctxKey(e) {
+    var m = S.ctx; if (!m) return;
+    if (e.key === 'Escape') { e.preventDefault(); ctxClose(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); var bs = $$('button', m), i = bs.indexOf(document.activeElement);
+      i = e.key === 'ArrowDown' ? (i + 1) % bs.length : (i <= 0 ? bs.length - 1 : i - 1); if (bs[i]) bs[i].focus();
+    }
+  }
+  function ctxShow(x, y, title, items) {
+    ctxClose();
+    var m = document.createElement('div'); m.className = 'cmenu'; m.setAttribute('role', 'menu');
+    var fns = [];
+    m.innerHTML = (title ? '<div class="cmt">' + esc(title) + '</div>' : '') + items.filter(Boolean).map(function (it) {
+      if (it === '-') return '<div class="cms"></div>';
+      if (it.head) return '<div class="cmh">' + esc(it.head) + '</div>';
+      if (it.row) return '<div class="cmr">' + it.row.map(function (b) { fns.push(b.fn); return '<button role="menuitem" data-ci="' + (fns.length - 1) + '" class="' + (b.on ? 'on' : '') + (b.cls ? ' ' + b.cls : '') + '">' + esc(b.t) + '</button>'; }).join('') + '</div>';
+      fns.push(it.fn);
+      return '<button role="menuitem" data-ci="' + (fns.length - 1) + '" class="cmi' + (it.dang ? ' dang' : '') + '"><span>' + esc(it.t) + '</span>' + (it.k ? '<small>' + esc(it.k) + '</small>' : '') + '</button>';
+    }).join('') + '<div class="cmf">Shift + правый клик — обычное меню</div>';
+    S.root.appendChild(m); S.ctx = m; S.ctxY = window.scrollY;
+    var W = window.innerWidth, H = window.innerHeight, w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = Math.max(8, x + w + 8 > W ? x - w : x) + 'px';
+    m.style.top = Math.max(8, Math.min(y, H - h - 8)) + 'px';
+    $$('[data-ci]', m).forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var f = fns[+b.getAttribute('data-ci')]; ctxClose(); if (f) f(); }; });
+    document.addEventListener('keydown', ctxKey, true);
+  }
+  function selfUrl(id) { return location.href.split('#')[0] + (id ? '#c=' + encodeURIComponent(id) : ''); }
+  function noteDlg(d, then) {
+    var s = sheet('<div class="hd"><div class="tx"><h2>Заметка</h2><div class="mut sm" style="margin-top:4px">' + esc(d.title || d.number) + '</div></div><button class="ib" data-x>' + IC.x + '</button></div>' +
+      '<div class="bd"><textarea class="inp" data-nt rows="5" style="min-height:120px;resize:vertical" placeholder="С кем говорил, что уточнить, решение…">' + esc(d.note || '') + '</textarea></div>' +
+      '<div class="ft"><button class="btn gh" data-x>Отмена</button><button class="btn pri" data-ok>Сохранить</button></div>');
+    var t = $('[data-nt]', s.el); setTimeout(function () { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }, 60);
+    $('[data-ok]', s.el).onclick = function () { d.note = t.value.slice(0, 4000); touch(d); s.close(); toast(d.note ? 'Заметка сохранена' : 'Заметка убрана'); if (then) then(); };
+  }
+  function ctxCalc(d, inPage) {
+    var re = function () { if (S.page === 'c' && S.cur === d.number) view(d.number, true); else home(true); };
+    var setSt = function (k) { return function () { d.status = d.status === k ? '' : k; if (d.status) delete d.fresh; touch(d); re(); toast(d.status ? 'Статус: ' + ST_K[d.status] : 'Статус снят'); }; };
+    var v = vegOf(d), wOn = wWant(d) && !wNo()[d.number];
+    return [
+      inPage ? null : { t: 'Открыть расчёт', fn: function () { go(d.number); } },
+      inPage ? null : { t: 'Открыть в новой вкладке', fn: function () { window.open(selfUrl(d.number), '_blank'); } },
+      inPage ? null : '-', { head: 'Статус' },
+      { row: [['go', 'Участвуем'], ['skip', 'Не участвуем'], ['think', 'Думаем']].map(function (x) { return { t: x[1], on: d.status === x[0], cls: x[0], fn: setSt(x[0]) }; }) },
+      { row: [['sent', 'Заявка подана'], ['won', 'Выиграли'], ['lost', 'Проиграли']].map(function (x) { return { t: x[1], on: d.status === x[0], cls: x[0], fn: setSt(x[0]) }; }) },
+      d.status ? { t: 'Снять статус', fn: function () { d.status = ''; touch(d); re(); toast('Статус снят'); } } : null,
+      '-',
+      { t: d.note ? 'Изменить заметку' : 'Добавить заметку', fn: function () { noteDlg(d, re); } },
+      inPage ? null : d.fresh ? { t: 'Убрать «Новый от Claude»', fn: function () { delete d.fresh; touch(d); re(); } }
+        : { t: 'Пометить как новый', fn: function () { d.fresh = 1; touch(d); re(); } },
+      connected() && v.items.length ? { t: wOn ? 'Не следить за победителем' : 'Предложить поставку победителю', k: 'наши ' + fnum(v.share * 100, 0) + '%', fn: function () { wToggle(d); re(); } } : null,
+      '-',
+      { t: 'Скопировать сводку для MAX', fn: function () { copyText(sumText(d), 'Сводка скопирована — вставьте в MAX'); } },
+      { t: 'Скопировать список товаров', k: 'для закупщика', fn: function () { copyText(listText(d), 'Список скопирован'); } },
+      { t: 'Скопировать номер закупки', fn: function () { copyText(d.number, 'Номер скопирован'); } },
+      { t: 'Скопировать ссылку на расчёт', fn: function () { copyText(selfUrl(d.number), 'Ссылка скопирована'); } },
+      d.url ? { t: 'Открыть в ЕИС', fn: function () { window.open(d.url, '_blank', 'noopener'); } } : null,
+      points(d).length ? { t: 'Маршрут в Яндекс Картах', k: points(d).length + ' адр.', fn: function () { window.open(yRoute(points(d)), '_blank', 'noopener'); } } : null,
+      '-',
+      { t: 'Скачать файл расчёта', k: '.json', fn: function () { exportFile(d); } },
+      { t: 'Удалить расчёт…', dang: true, fn: function () { delDlg(d); } }
+    ];
+  }
+  function ctxLine(d, i) {
+    var it = d.items[i]; if (!it) return null;
+    var row = function () { return $('.lr[data-i="' + i + '"]'); };
+    return [
+      { t: 'Выбрать закупочную цену', fn: function () { pickDlg(i); } },
+      { t: 'Вписать цену руками', fn: function () { var r = row(), p = r && $('[data-pp]', r); if (p) { p.focus(); p.select(); } } },
+      it.purchase_price !== null && it.purchase_price !== undefined ? { t: 'Убрать цену в этой строке', fn: function () { it.purchase_price = null; delete it.src; refreshLine(i); touchSoon(d); toast('Цена убрана'); } } : null,
+      it.spec ? { t: S.tz[i] ? 'Скрыть требования ТЗ' : 'Показать требования ТЗ', fn: function () { var r = row(), b = r && $('[data-tz]', r); if (b) b.click(); } } : null,
+      '-',
+      { t: 'Скопировать название', fn: function () { copyText(it.name, 'Название скопировано'); } },
+      { t: 'Скопировать «товар — количество»', fn: function () { copyText(it.name + ' — ' + qty(it.quantity) + ' ' + it.unit, 'Скопировано'); } },
+      it.spec ? { t: 'Скопировать требования ТЗ', fn: function () { copyText(it.spec, 'Требования скопированы'); } } : null,
+      { t: 'Искать в Яндексе', fn: function () { window.open('https://yandex.ru/search/?text=' + encodeURIComponent(it.name + ' купить оптом'), '_blank', 'noopener'); } }
+    ];
+  }
+  function ctxWin(r) {
+    var rp = r.inn ? 'https://www.rusprofile.ru/search?query=' + encodeURIComponent(r.inn) : '';
+    var re = function () { wView(true); navSync(); };
+    return [
+      { t: 'Подробнее о закупке', fn: function () { wDetail(r); } },
+      { t: 'Коммерческое предложение', fn: function () { kpDlg(r); } },
+      { t: r.winner ? 'Изменить победителя' : 'Вписать победителя', fn: function () { wEditDlg(r); } },
+      S.db[r.id] ? { t: 'Открыть расчёт', fn: function () { go(r.id); } } : null,
+      '-', { head: 'Наша работа' },
+      { row: WMY.map(function (m) { return { t: m[1], on: (r.my || '') === m[0], fn: function () { r.my = m[0]; re(); wPatch(r, { my: m[0] }, 'Отмечено: ' + m[1]); } }; }) },
+      '-',
+      r.phone ? { t: 'Скопировать телефон', k: r.phone, fn: function () { copyText(r.phone, 'Телефон скопирован'); } } : null,
+      r.email ? { t: 'Скопировать почту', k: r.email, fn: function () { copyText(r.email, 'Почта скопирована'); } } : null,
+      r.inn ? { t: 'Скопировать ИНН победителя', k: r.inn, fn: function () { copyText(r.inn, 'ИНН скопирован'); } } : null,
+      rp ? { t: 'Найти в Руспрофайле', fn: function () { window.open(rp, '_blank', 'noopener'); } } : null,
+      { t: 'Скопировать номер закупки', fn: function () { copyText(r.id, 'Номер скопирован'); } },
+      { t: 'Открыть в ЕИС', fn: function () { window.open(wEis(r), '_blank', 'noopener'); } },
+      '-',
+      { t: 'Убрать из «Победителей»', dang: true, fn: function () { var el = $('[data-wcard="' + (window.CSS && CSS.escape ? CSS.escape(r.id) : r.id) + '"] [data-wdel]'); if (el) { el._arm = 1; el.click(); } } }
+    ];
+  }
+  function ctxMkCo(inn) {
+    var a = mkAgg().filter(function (x) { return x.inn === inn; })[0]; if (!a) return null; var c = a.c || {};
+    return [
+      { t: 'Открыть карточку компании', fn: function () { mkCo(inn); } },
+      '-',
+      { t: 'Скопировать ИНН', k: inn, fn: function () { copyText(inn, 'ИНН скопирован'); } },
+      (c.tel || []).length ? { t: 'Скопировать телефоны', k: c.tel[0], fn: function () { copyText(c.tel.join(', '), 'Телефоны скопированы'); } } : null,
+      (c.mail || []).length ? { t: 'Скопировать почту', k: c.mail[0], fn: function () { copyText(c.mail.join(', '), 'Почта скопирована'); } } : null,
+      { t: 'Скопировать название', fn: function () { copyText(a.name || inn, 'Название скопировано'); } },
+      '-',
+      { t: 'Руспрофайл', fn: function () { window.open(c.rp || 'https://www.rusprofile.ru/search?query=' + encodeURIComponent(inn), '_blank', 'noopener'); } },
+      { t: 'Все закупки в Контуре', fn: function () { window.open('https://zakupki.kontur.ru/participants/' + encodeURIComponent(inn) + '/Analysis', '_blank', 'noopener'); } }
+    ];
+  }
+  function ctxMkT(id) {
+    var t = S.mk && S.mk.t && S.mk.t[id]; if (!t) return null;
+    return [
+      { t: 'Открыть закупку', fn: function () { mkTn(id); } },
+      t.inn ? { t: 'Компания-победитель', k: t.win || t.inn, fn: function () { mkCo(t.inn); } } : null,
+      '-',
+      { t: 'Скопировать номер закупки', fn: function () { copyText(id, 'Номер скопирован'); } },
+      t.inn ? { t: 'Скопировать ИНН победителя', fn: function () { copyText(t.inn, 'ИНН скопирован'); } } : null,
+      '-',
+      { t: 'Открыть в Контуре', fn: function () { window.open('https://zakupki.kontur.ru/' + encodeURIComponent(id), '_blank', 'noopener'); } },
+      { t: 'Найти в ЕИС', fn: function () { window.open('https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=' + encodeURIComponent(id), '_blank', 'noopener'); } }
+    ];
+  }
+  function ctxOn(e) {
+    if (e.shiftKey) return;
+    var tg = e.target;
+    if (tg.closest('input,textarea,select,[contenteditable]')) return;
+    var sel = window.getSelection && String(window.getSelection()); if (sel && sel.trim()) return;
+    if (tg.closest('.cmenu')) { e.preventDefault(); return; }
+    var el, items = null, title = '';
+    if ((el = tg.closest('[data-open]'))) { var d = S.db[el.getAttribute('data-open')]; if (d) { items = ctxCalc(d); title = d.title || d.number; } }
+    else if ((el = tg.closest('.lr[data-i]')) && S.cur && S.db[S.cur]) { var i = +el.getAttribute('data-i'); items = ctxLine(S.db[S.cur], i); title = (S.db[S.cur].items[i] || {}).name; }
+    else if ((el = tg.closest('[data-wcard]')) && S.win) { var r = S.win[el.getAttribute('data-wcard')]; if (r) { items = ctxWin(r); title = r.title || r.id; } }
+    else if ((el = tg.closest('[data-mkc]'))) { items = ctxMkCo(el.getAttribute('data-mkc')); title = el.querySelector('b') ? el.querySelector('b').textContent : ''; }
+    else if ((el = tg.closest('[data-mkt]'))) { items = ctxMkT(el.getAttribute('data-mkt')); title = el.querySelector('b') ? el.querySelector('b').textContent : ''; }
+    else if ((el = tg.closest('[data-hopen]'))) { var hd = S.db[el.getAttribute('data-hopen')]; if (hd) { items = ctxCalc(hd); title = hd.title || hd.number; } }
+    else if (S.page === 'c' && S.cur && S.db[S.cur] && !tg.closest('a')) { items = ctxCalc(S.db[S.cur], true); title = S.db[S.cur].title || S.cur; }
+    if (!items) return;
+    e.preventDefault();
+    ctxShow(e.clientX, e.clientY, title, items);
+  }
+
   /* ───────── главная ───────── */
   function list() {
     var q = norm(S.q);
     return Object.keys(S.db).map(function (k) { return S.db[k]; }).filter(function (d) {
       if (S.hst === 'new') { if (!d.fresh) return false; } else if (S.hst && (d.status || '') !== (S.hst === '-' ? '' : S.hst)) return false;
       return !q || norm(d.title + ' ' + d.customer + ' ' + d.number + ' ' + (d.note || '')).indexOf(q) >= 0;
-    }).sort(function (a, b) {
-      var x = deadline(a.deadline), y = deadline(b.deadline), xl = x ? x.left : 9e15, yl = y ? y.left : 9e15;
-      if ((xl < 0) !== (yl < 0)) return xl < 0 ? 1 : -1;
-      if (xl < 0) return yl - xl;
-      return xl - yl || String(b.updated).localeCompare(String(a.updated));
-    });
+    }).map(function (d) { return { d: d, v: sortVal(d, S.sort) }; }).sort(function (a, b) {
+      return sortCmp(a, b) || byDl(a.d, b.d);
+    }).map(function (x) { return x.d; });
+  }
+  /* Сортировка расчётов на главной (VER 44): выбор запоминается на устройстве (fdc-sort). */
+  var SORTS = [
+    ['dl', 'Срок подачи — ближе'], ['new', 'Добавлены — новые'], ['old', 'Добавлены — старые'], ['upd', 'Изменены — недавно'],
+    ['nmck', 'НМЦК — дороже'], ['nmcka', 'НМЦК — дешевле'], ['profit', 'Прибыль — больше'], ['margin', 'Маржа % — выше'], ['roi', 'ROI — выше'],
+    ['ours', 'Наших позиций — больше'], ['prices', 'Цены заполнены — больше'], ['term', 'Контракт кончается — раньше'], ['az', 'По названию А–Я']
+  ];
+  function byDl(a, b) {
+    var x = deadline(a.deadline), y = deadline(b.deadline), xl = x ? x.left : 9e15, yl = y ? y.left : 9e15;
+    if ((xl < 0) !== (yl < 0)) return xl < 0 ? 1 : -1;
+    if (xl < 0) return yl - xl;
+    return xl - yl || String(b.updated).localeCompare(String(a.updated));
+  }
+  /* значение для сортировки: число (больше — выше) или null — в конец списка */
+  function sortVal(d, k) {
+    var t = function (s) { var v = new Date(s || '').getTime(); return isNaN(v) ? null : v; }, c;
+    switch (k) {
+      case 'new': return t(d.added || d.updated);
+      case 'old': var o = t(d.added || d.updated); return o === null ? null : -o;
+      case 'upd': return t(d.updated);
+      case 'nmck': return num(d.nmck);
+      case 'nmcka': var n = num(d.nmck); return n === null ? null : -n;
+      case 'profit': c = calc(d); return c.known ? c.profit + (c.full ? 1e12 : 0) : null;
+      case 'margin': c = calc(d); return c.known ? c.margin + (c.full ? 1e3 : 0) : null;
+      case 'roi': c = calc(d); return c.roi === null ? null : c.roi + (c.full ? 1e6 : 0);
+      case 'ours': var v = vegOf(d); return v.items.length ? v.share * 1e12 + v.sum : 0;
+      case 'prices': return d.items.length ? calc(d).known / d.items.length : null;
+      case 'term': var m = termOf(d); return m ? -m.t : null;
+      case 'az': return null;
+    }
+    return null;
+  }
+  function sortCmp(a, b) {
+    var k = S.sort;
+    if (!k || k === 'dl') return 0;
+    if (k === 'az') return String(a.d.title || '').localeCompare(String(b.d.title || ''), 'ru');
+    if (a.v === null && b.v === null) return 0;
+    if (a.v === null) return 1; if (b.v === null) return -1;
+    return b.v - a.v;
+  }
+  function sortHtml() {
+    return '<label class="srt" title="Сортировка расчётов"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>' +
+      '<select data-sort aria-label="Сортировка">' + SORTS.map(function (x) { return '<option value="' + x[0] + '"' + ((S.sort || 'dl') === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></label>';
+  }
+  /* плашка с тем, по чему сейчас отсортировано (если этого нет на карточке) */
+  function sortPill(d) {
+    var k = S.sort, c;
+    if (k === 'margin') { c = calc(d); return c.known ? '<span class="pill so">маржа ' + fnum(c.margin * 100, 1) + '%' + (c.full ? '' : ' (не все цены)') + '</span>' : ''; }
+    if (k === 'roi') { c = calc(d); return c.roi !== null ? '<span class="pill so">ROI ' + fnum(c.roi * 100, 0) + '%' + (c.full ? '' : ' (не все цены)') + '</span>' : ''; }
+    if (k === 'term') { var m = termOf(d); return m ? '<span class="pill so" title="' + esc(m.src) + '">контракт до ' + esc(m.full) + '</span>' : ''; }
+    if (k === 'upd' && d.updated) return '<span class="pill so">изменён ' + esc(dtRu(d.updated)) + '</span>';
+    return '';
   }
   function cardHtml(d, i) {
     var c = calc(d), dl = deadline(d.deadline), share = d.items.length ? c.known / d.items.length : 0;
-    return '<button class="card' + (dl && dl.cls === 'gone' ? ' gone' : '') + (d.fresh ? ' fresh' : '') + '" data-open="' + esc(d.number) + '" style="animation-delay:' + Math.min(i * 40, 400) + 'ms">' +
+    return '<button class="card' + (dl && dl.cls === 'gone' ? ' gone' : '') + (d.fresh ? ' fresh' : '') + (d.status === 'skip' ? ' skip' : /^(go|sent|won)$/.test(d.status || '') ? ' sgo' : !d.status || d.status === 'think' ? ' snone' : '') + '" data-open="' + esc(d.number) + '" style="animation-delay:' + Math.min(i * 40, 400) + 'ms">' +
       '<div><div class="t">' + esc(d.title || 'Закупка ' + d.number) + '</div><div class="c">' + esc(d.customer || '№ ' + d.number) + '</div>' + (d.added ? '<div class="c dz">разбор ' + esc(dtRu(d.added)) + '</div>' : '') + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (d.fresh ? '<span class="pill nw" title="Добавил Claude, вы ещё не открывали"><i></i>Новый от Claude</span>' : '') + (dl ? '<span class="pill ' + dl.cls + '" title="' + esc(dl.full) + '">' + esc(dl.txt) + '</span>' : '') +
-      '<span class="pill">−' + fnum(d.cut || 0, 1) + '%</span>' + (function () { var v = vegOf(d); return v.items.length && v.share < 0.999 ? '<span class="pill veg" title="Наши позиции (овощи, фрукты): ' + rub(v.sum) + (wWant(d) ? ' · следим за победителем' : '') + '">наши ' + fnum(v.share * 100, 0) + '%' + (wWant(d) ? ' ✓' : '') + '</span>' : ''; })() + (d.status ? '<span class="pill st ' + d.status + '">' + esc(ST_K[d.status]) + '</span>' : '') + (d.note ? '<span class="pill" title="' + esc(d.note) + '">заметка</span>' : '') + '</div>' +
+      '<span class="pill">−' + fnum(d.cut || 0, 1) + '%</span>' + sortPill(d) + (function () { var v = vegOf(d); return v.items.length && v.share < 0.999 ? '<span class="pill veg" title="Наши позиции (овощи, фрукты): ' + rub(v.sum) + (wWant(d) ? ' · следим за победителем' : '') + '">наши ' + fnum(v.share * 100, 0) + '%' + (wWant(d) ? ' ✓' : '') + '</span>' : ''; })() + (d.status ? '<span class="pill st ' + d.status + '">' + esc(ST_K[d.status]) + '</span>' : '') + (d.note ? '<span class="pill" title="' + esc(d.note) + '">заметка</span>' : '') + '</div>' +
       '<div class="nums"><div><small>НМЦК</small><b>' + rub(d.nmck) + '</b></div><div style="text-align:right"><small>' + (c.full ? 'Прибыль' : 'Цены: ' + c.known + ' из ' + d.items.length) + '</small>' +
       (c.full ? '<b class="' + (c.profit < 0 ? 'neg' : 'pos') + '">' + rub(c.profit) + '</b>' : '<b class="mut">—</b>') + '</div></div>' +
       '<div class="prog"><i style="width:' + Math.round(share * 100) + '%"></i></div></button>';
@@ -2324,7 +2545,7 @@
       '<div class="aihome">' + (aiOn() ? '<span class="dt on"></span>Разбор ИИ подключён · <button class="lnkb" data-aiset>настройки</button>' : '<span class="dt"></span>Разбор ИИ для архивов 223-ФЗ · <button class="lnkb" data-aiset>подключить Claude</button>') + '</div>' +
       '<input type="file" accept=".json,application/json,.txt,.zip,application/zip" multiple hidden data-file></div>' +
       (all ? '<div class="bar"><h2>Расчёты <span class="mut" style="font-weight:600">' + all + '</span></h2>' +
-        (all > 4 ? '<label class="find">' + IC.find + '<input class="inp" data-q placeholder="Поиск по названию или заказчику" value="' + esc(S.q) + '"></label>' : '') + '</div>' +
+        (all > 1 ? sortHtml() : '') + (all > 4 ? '<label class="find">' + IC.find + '<input class="inp" data-q placeholder="Поиск по названию или заказчику" value="' + esc(S.q) + '"></label>' : '') + '</div>' +
         hstHtml() + '<div class="grid" data-grid>' + (ids.length ? ids.map(cardHtml).join('') : '<div class="empty">Ничего не нашлось</div>') + '</div>' :
         '<div class="empty">Здесь появятся ваши расчёты.<br>Сохраняются на этом устройстве' + (connected() ? ' и в таблице «Контракты ФД»' : '') + '.</div>') +
       '</div></div>';
@@ -2338,6 +2559,11 @@
     var ib = $('[data-inst]'); if (ib) ib.onclick = function () { if (!S.bip) return; S.bip.prompt(); S.bip.userChoice.then(function (r) { if (r && r.outcome === 'accepted') toast('Приложение «Контракты» установлено'); S.bip = null; home(true); }); };
     ['dragenter', 'dragover'].forEach(function (ev) { dz.addEventListener(ev, function () { dz.classList.add('on'); }); });
     ['dragleave', 'drop'].forEach(function (ev) { dz.addEventListener(ev, function () { dz.classList.remove('on'); }); });
+    var so = $('[data-sort]');
+    if (so) so.onchange = function () {
+      S.sort = so.value; ls('fdc-sort', S.sort === 'dl' ? null : S.sort);
+      var g = $('[data-grid]'), l = list(); g.innerHTML = l.length ? l.map(cardHtml).join('') : '<div class="empty">Ничего не нашлось</div>'; bindCards();
+    };
     var qi = $('[data-q]');
     if (qi) qi.oninput = function () {
       S.q = qi.value; var g = $('[data-grid]'), l = list();
@@ -2737,7 +2963,7 @@
         if (!ok.length) return fail('Не нашёл адреса на карте — откройте их в Яндекс Картах');
         box.innerHTML = '';
         var m = L.map(box, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap, © CARTO' }).addTo(m);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'fdc-osm', attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m);
         var mk = [];
         pts.forEach(function (p, j) {
           if (num(p.lat) === null) return;
@@ -3435,14 +3661,20 @@
     var host = document.getElementById('fdc-root');
     if (!host) { host = document.createElement('div'); host.id = 'fdc-root'; document.body.appendChild(host); }
     host.innerHTML = '<div id="fdc"></div>'; S.root = host.firstChild;
+    S.root.addEventListener('contextmenu', ctxOn);
+    document.addEventListener('mousedown', function (e) { if (S.ctx && !e.target.closest('.cmenu')) ctxClose(); }, true);
+    window.addEventListener('scroll', function (e) { if (S.ctx && (e.target === document || e.target === window) && Math.abs(window.scrollY - S.ctxY) > 40) ctxClose(); }, true); window.addEventListener('resize', function () { ctxClose(); }); window.addEventListener('blur', function () { ctxClose(); });
+    window.addEventListener('hashchange', function () { ctxClose(); });
     S.api = String(window.FDC_API || '').trim(); if (!/^https:\/\//.test(S.api)) S.api = ls(LS.api);
     /* старый адрес скрипта (Code.gs v1, другой проект) → новый (18.11.2026) */
     if (MOVED[S.api]) S.api = MOVED[S.api];
     S.pass = ls(LS.pass);
+    S.sort = ls('fdc-sort') || 'dl'; if (!SORTS.some(function (x) { return x[0] === S.sort; })) S.sort = 'dl';
     var th = ls('fdc-theme'); S.dark = th ? th === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     S.root.classList.toggle('dark', S.dark);
     var B = IDB.boot || {};
     try { S.db = JSON.parse(B.db || '{}') || {}; } catch (e) { S.db = {}; }
+    Object.keys(S.db).forEach(function (k) { var x = S.db[k]; if (x && x.fresh && x.status) delete x.fresh; });
     /* старая копия в localStorage: берём то, чего нет или что новее, и переносим в базу */
     try {
       var lsDb = JSON.parse(ls(LS.db) || '{}') || {}, mv = 0;
