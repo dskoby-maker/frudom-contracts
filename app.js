@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 51;
+  var VER = 52;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -64,6 +64,7 @@
     '#fdc .hr .hv{grid-row:1/3;grid-column:3;text-align:right;font-weight:650;letter-spacing:-.02em;white-space:nowrap}',
     '#fdc .hr .hv small{display:block;font-size:12.5px;font-weight:500;color:var(--mut);letter-spacing:0}',
     '#fdc .hr.gone{opacity:.5}',
+    '#fdc .hr.gone.arch{opacity:.8;cursor:pointer}#fdc .hr.gone.arch .ts{color:var(--acc,inherit)}',
     '@media(max-width:600px){#fdc .hr{grid-template-columns:46px minmax(0,1fr) auto;padding:14px 16px;gap:3px 10px}#fdc .navr{padding-bottom:8px}}',
     '#fdc .sp{flex:1}',
     '#fdc .pst{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:12px;background:transparent;font-size:12px;font-weight:500;color:var(--ink);transition:background .25s;max-width:52vw}',
@@ -831,6 +832,7 @@
       if (!S.aiSeen && aiOn()) aiSave(aiCfg());
       if (!S.histSeen && S.hist.length) histSave();
       S.sync = 'cloud';
+      if (!S.afill) { S.afill = 1; archFill(0); }
       if (purgeOld()) changed = 0;
       if (changed) { saveLocal(); applyPrices(); if (S.cur && !S.db[S.cur]) go(''); else soft(); }
       paintPst();
@@ -1691,17 +1693,19 @@
       days.map(function (g) {
         var p = g.l.split('|');
         return '<div class="hday"><b>' + esc(p[0]) + '</b>' + esc(p[1]) + '</div><div class="hlist">' + g.e.map(function (e) {
-          var ok = !!S.db[e.k], tm = new Date(e.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+          var ok = !!S.db[e.k], ar = !ok && S.arch && S.arch[e.k], tm = new Date(e.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
           var val = e.p !== null && e.p !== undefined ? '<span class="' + (e.p < 0 ? 'neg' : 'pos') + '">' + rub(e.p) + '</span><small>маржа ' + fnum(e.m, 1) + '% · −' + fnum(e.x, 1) + '%</small>'
             : '<span class="mut">' + rub(e.n) + '</span><small>цены ' + (e.kn || 0) + ' из ' + (e.all || 0) + '</small>';
-          return '<' + (ok ? 'button' : 'div') + ' class="hr' + (ok ? '' : ' gone') + '"' + (ok ? ' data-hopen="' + esc(e.k) + '"' : '') + ' style="animation-delay:' + (quiet ? 0 : Math.min(j++ * 25, 350)) + 'ms"><span class="tm">' + tm + '</span>' +
-            '<span class="tt">' + esc(e.t) + '</span><span class="ts">' + esc((e.c ? e.c + ' · ' : '') + e.dv + (ok ? '' : ' · расчёт удалён')) + '</span><span class="hv">' + val + '</span></' + (ok ? 'button' : 'div') + '>';
+          return '<' + (ok || ar ? 'button' : 'div') + ' class="hr' + (ok ? '' : ' gone') + (ar ? ' arch' : '') + '"' + (ok ? ' data-hopen="' + esc(e.k) + '"' : ar ? ' data-hrest="' + esc(e.k) + '" title="Вернуть расчёт из архива на Google Диске"' : '') + ' style="animation-delay:' + (quiet ? 0 : Math.min(j++ * 25, 350)) + 'ms"><span class="tm">' + tm + '</span>' +
+            '<span class="tt">' + esc(e.t) + '</span><span class="ts">' + esc((e.c ? e.c + ' · ' : '') + e.dv + (ok ? '' : ar ? ' · удалён · нажмите, чтобы вернуть из архива' : ' · расчёт удалён')) + '</span><span class="hv">' + val + '</span></' + (ok || ar ? 'button' : 'div') + '>';
         }).join('') + '</div>';
       }).join('') +
       (S.hist.length ? '<div style="margin-top:28px;text-align:center"><button class="btn gh" data-hclr>Очистить историю</button></div>' : '') +
       '</div></div>';
     if (quiet) $$('.hr', main).forEach(function (r) { r.style.animation = 'none'; });
     $$('[data-hopen]', main).forEach(function (b) { b.onclick = function () { go(b.getAttribute('data-hopen')); }; });
+    $$('[data-hrest]', main).forEach(function (b) { b.onclick = function () { archRestore(b.getAttribute('data-hrest')); }; });
+    archLoad();
     var hq = $('[data-hq]', main);
     if (hq) hq.oninput = function () { S.hq = hq.value; var pos = hq.selectionStart; histView(true); var n = $('[data-hq]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) { /* пусто */ } } };
     var clr = $('[data-hclr]', main);
@@ -1712,6 +1716,34 @@
       navSync(); histView(); toast('История очищена');
     };
     fpWatch(null, '', '', null); stSet(null);
+  }
+
+  /* ───────── архив расчётов на Google Диске (VER 52, Code.gs v13, 14.12.2026) ─────────
+   * Таблица сама кладёт каждый расчёт файлом «<номер>.json» в папку «Контракты ФД — все расчёты», удалённые — в «Удалённые»,
+   * оглавление — лист «Архив расчётов». Здесь: разовое наполнение архива (afill), список (alist) для «Истории»
+   * и «Вернуть» (aget): расчёт возвращается со всеми ценами и получает d.kept — purgeOld его больше сам не удаляет. */
+  function archFill(n) {
+    if (!connected() || S.sync === 'off') return;
+    api('afill').then(function (j) { if (j.left > 0 && n < 10) archFill(n + 1); }).catch(function () { /* старый Code.gs — молча */ });
+  }
+  function archLoad() {
+    if (!connected() || S.archBusy || (S.archAt && Date.now() - S.archAt < 60e3)) return;
+    S.archBusy = 1;
+    api('alist').then(function (j) {
+      var m = {}; (j.rows || []).forEach(function (r) { m[r.id] = r; });
+      var was = JSON.stringify(Object.keys(S.arch || {}).sort()); S.arch = m;
+      if (S.page === 'hist' && JSON.stringify(Object.keys(m).sort()) !== was) histView(true);
+    }).catch(function () { /* пусто */ }).then(function () { S.archBusy = 0; S.archAt = Date.now(); });
+  }
+  function archRestore(k) {
+    toast('Достаю расчёт из архива…');
+    api('aget', { id: k }).then(function (j) {
+      var raw = JSON.parse(j.data), d;
+      if (raw && raw.number && raw.cut !== undefined && Array.isArray(raw.items)) { d = raw; if (S.gone) delete S.gone[k]; S.db[k] = d; }
+      else d = importData(raw).d;
+      d.kept = 1; touch(d); saveLocal(true);
+      toast('Расчёт возвращён — сам он больше не удалится'); go(d.number);
+    }).catch(function (e) { toast(e.message === 'pass' ? 'Нужен пароль' : 'Не получилось: ' + e.message); });
   }
 
   /* ───────── победители: субпоставки наших позиций (VER 33, 05.12.2026) ─────────
@@ -2989,7 +3021,7 @@
     var gone = [];
     Object.keys(S.db).forEach(function (k) {
       var d = S.db[k], dl = deadline(d.deadline);
-      if (!dl || dl.left > -2 * 864e5 || KEEP_ST[d.status]) return;
+      if (!dl || dl.left > -2 * 864e5 || KEEP_ST[d.status] || d.kept) return;
       delete S.db[k]; S.gone = S.gone || {}; S.gone[k] = 1; zipDrop(k); gone.push(k);
       if (connected() && S.sync !== 'off') api('cdel', { id: k }).catch(function () { /* пусто */ });
     });
