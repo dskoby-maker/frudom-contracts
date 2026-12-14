@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 54;
+  var VER = 55;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -298,6 +298,12 @@
     '#fdc .opt .op{text-align:right;font-weight:650;white-space:nowrap;letter-spacing:-.02em}',
     '#fdc .opt .op small{display:block;font-weight:600;font-size:12px;letter-spacing:0}',
     '#fdc .opt.cur{box-shadow:inset 0 0 0 2px var(--ink)}',
+    '#fdc .webq{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:11px 14px;border-radius:14px;background:var(--card);color:var(--ink);font-size:13.5px;font-weight:500;text-align:left;transition:background .2s}',
+    '#fdc .webq:hover{background:var(--fld)}#fdc .webq svg{flex:none;opacity:.8}#fdc .webq b{font-weight:700}',
+    '#fdc .wbig{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;border-radius:20px;padding:16px 18px;background:var(--card)}',
+    '#fdc .wbig>div{display:flex;flex-direction:column;gap:4px}#fdc .wbig b{font-size:28px;font-weight:700;letter-spacing:-.03em}#fdc .wbig .pu{font-size:15px;font-weight:500;color:var(--mut)}',
+    '#fdc .opt.wo{cursor:default}#fdc .opt.wo.off{opacity:.62}#fdc .wwhy{margin-top:4px;color:var(--mut);line-height:1.4}',
+    '#fdc .wact{display:flex;gap:16px;align-items:center;margin-top:6px;flex-wrap:wrap}#fdc .wact .lnk{font-size:12.5px}',
     '#fdc .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);cursor:pointer;margin-right:auto}',
     '#fdc .chk input{accent-color:var(--ink);width:16px;height:16px}',
     '#fdc .lab{display:block;font-size:12.5px;font-weight:500;color:var(--mut);margin:18px 0 8px}',
@@ -592,6 +598,7 @@
 ].join('\n');
 
   var IC = {
+    web: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.8 5.8 3.8 9s-1.2 6.2-3.8 9c-2.6-2.8-3.8-5.8-3.8-9S9.4 5.8 12 3z"/></svg>',
     logo: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
     up: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>',
     find: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
@@ -1463,6 +1470,131 @@
     });
   }
 
+  /* ───────── средняя оптовая цена из интернета (Claude + поиск в интернете) ───────── */
+  var WEB_SYS = 'Ты помогаешь поставщику продуктов, который участвует в госзакупках в Москве и Московской области. Найди в интернете ОПТОВЫЕ цены на товар: продажа юрлицам, от коробки, ящика, мешка или партии. Подходят оптовые базы, дистрибьюторы, прайсы оптовиков, b2b-площадки и оптовые рынки — сначала Москва и область, потом остальная Россия.\n' +
+    'Товар должен подходить под требования ТЗ: сорт, фасовка, ГОСТ/ТУ, вес, назначение (например, «для детского питания»), срок годности. Если предложение под ТЗ не подходит, верни его с fits:false и объясни почему.\n' +
+    'Каждая цена — только со страницы, которая есть в результатах твоего поиска, с точной ссылкой на неё. Ничего не выдумывай: нет цены на странице — не бери такое предложение. Розница (Озон, Wildberries, магазины, продажа по 1 шт) — только если опта не нашлось, тогда retail:true.\n' +
+    'Пересчитай цену в единицу позиции закупки: если товар продают упаковкой с весом или объёмом в названии, раздели цену на вес. Найди 4–8 предложений. Нужны актуальные цены; если на странице видна дата — укажи её.\n' +
+    'Ответь ОДНИМ объектом JSON без пояснений до и после: {"offers":[{"title":"название у продавца","seller":"продавец или сайт","url":"https://…","price":число как у продавца,"price_unit":"за что (шт 500 г, кг, ящик 12 шт)","per_unit":число — ₽ за единицу позиции,"min_order":"минимальный заказ или \\"\\"","date":"дата цены или \\"\\"","vat":"с НДС | без НДС | не указано","retail":false,"fits":true,"why":"коротко: чем подходит или не подходит под ТЗ"}],"note":"2–3 предложения по-русски: разброс цен и что важно учесть"}';
+  function webAsk(cfg, it, signal) {
+    var spec = String(it.spec || '').replace(/\s+/g, ' ').trim(); if (spec.length > 3000) spec = spec.slice(0, 3000) + '…';
+    var task = 'Товар из закупки: ' + it.name + '\nЕдиница позиции: ' + (it.unit || 'шт') + (it.note ? '\nУточнение: ' + it.note : '') +
+      '\nКоличество по контракту: ' + qty(it.quantity) + ' ' + (it.unit || '') +
+      (spec ? '\nТребования ТЗ: ' + spec : '\nТребований ТЗ к позиции нет — ищи по названию.') +
+      '\nНачальная цена заказчика: ' + fnum(it.unit_price, 2) + ' ₽ за ' + (it.unit || 'ед.') + ' (только для ориентира, не подгоняй под неё).' +
+      '\nНайди оптовые цены и верни JSON. per_unit — в рублях за «' + (it.unit || 'шт') + '».';
+    var msgs = [{ role: 'user', content: task }], hosts = {}, use = { in: 0, out: 0, s: 0 }, text = '';
+    var body = function () {
+      return JSON.stringify({ model: cfg.model || AI_MODELS[0][0], max_tokens: 8000, system: WEB_SYS, messages: msgs,
+        tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 6, user_location: { type: 'approximate', city: 'Moscow', country: 'RU', timezone: 'Europe/Moscow' } }] });
+    };
+    var round = function (n) {
+      return fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST', signal: signal,
+        headers: { 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json', 'anthropic-dangerous-direct-browser-access': 'true' },
+        body: body()
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) {
+          var m = ''; try { m = JSON.parse(t).error.message; } catch (e) { m = t.slice(0, 200); }
+          if (r.status === 400 && /web.?search/i.test(m)) throw new Error('Поиск в интернете выключен для этого ключа — включите его на console.anthropic.com (Settings → Privacy / Web search)');
+          throw aiErr(r.status, m);
+        });
+        return r.json();
+      }).then(function (j) {
+        var u = j.usage || {}; use.in += (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0); use.out += u.output_tokens || 0;
+        use.s += u.server_tool_use && u.server_tool_use.web_search_requests || 0;
+        var t = '';
+        (j.content || []).forEach(function (b) {
+          if (b.type === 'text') t += b.text;
+          if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) b.content.forEach(function (x) { var h = webHost(x.url); if (h) hosts[h] = 1; });
+        });
+        if (t.trim()) text = t;
+        if (j.stop_reason === 'pause_turn' && n < 3) { msgs.push({ role: 'assistant', content: j.content }); return round(n + 1); }
+        return { text: text, hosts: hosts, use: use };
+      });
+    };
+    return round(0);
+  }
+  function webHost(u) { var m = String(u || '').match(/^https?:\/\/([^\/?#:]+)/i); return m ? m[1].toLowerCase().replace(/^www\./, '') : ''; }
+  function webMed(a) { a = a.slice().sort(function (x, y) { return x - y; }); var n = a.length; return n ? (n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2) : null; }
+  /* разобрать ответ: только ссылки, которые реально были в поиске; средняя — медиана подходящих оптовых */
+  function webBuild(res, it, cfg) {
+    var j = parseText(res.text), all = Array.isArray(j.offers) ? j.offers : [], out = [];
+    all.forEach(function (o) {
+      if (!o) return;
+      var url = String(o.url || '').trim(), h = webHost(url), p = num(o.per_unit);
+      if (!h || !res.hosts[h] && !Object.keys(res.hosts).some(function (x) { return h.slice(-x.length - 1) === '.' + x || x.slice(-h.length - 1) === '.' + h; })) return;
+      out.push({ title: String(o.title || '').slice(0, 200), seller: String(o.seller || h).slice(0, 80), url: url, price: num(o.price), pu: String(o.price_unit || '').slice(0, 60),
+        p: p !== null && p > 0 ? Math.round(p * 100) / 100 : null, min: String(o.min_order || '').slice(0, 80), date: String(o.date || '').slice(0, 30), vat: String(o.vat || '').slice(0, 20),
+        retail: !!o.retail, fits: o.fits !== false, why: String(o.why || '').slice(0, 240) });
+    });
+    var good = out.filter(function (o) { return o.fits && o.p; }), opt = good.filter(function (o) { return !o.retail; });
+    var use = opt.length >= 2 ? opt : good, ps = use.map(function (o) { return o.p; });
+    use.forEach(function (o) { o.used = 1; });
+    var cost = aiCost(cfg, res.use) + res.use.s * 0.01;
+    return { at: nowIso(), model: cfg.model || AI_MODELS[0][0], cost: Math.round(cost * 1000) / 1000, unit: it.unit, n: ps.length, retail: use.length && use === good && !opt.length,
+      price: ps.length ? Math.round(webMed(ps) * 100) / 100 : null, low: ps.length ? Math.min.apply(null, ps) : null, high: ps.length ? Math.max.apply(null, ps) : null,
+      offers: out.sort(function (a, b) { return (b.used || 0) - (a.used || 0) || (a.p || 1e12) - (b.p || 1e12); }).slice(0, 12), note: String(j.note || '').slice(0, 600) };
+  }
+  function webSet(d, i, p, label, url) {
+    var it = d.items[i];
+    it.purchase_price = p; delete it.noAuto;
+    it.src = { kind: 'web', key: 'w|' + i, name: label, who: 'Интернет', date: nowIso().slice(0, 10), unit: it.unit, url: url || '' };
+    touch(d); refreshLine(i, true);
+  }
+  function webDlg(i, fresh) {
+    var d = S.db[S.cur], it = d && d.items[i]; if (!it) return;
+    var cfg = aiCfg(); if (!cfg.key) { aiDlg(function () { webDlg(i, fresh); }); return; }
+    var c = calc(d), sell = it.unit_price * c.k * (1 - c.tax), u = esc(it.unit || 'ед.');
+    var s = sheet('<div class="hd"><div class="tx"><h2>' + esc(it.name) + '</h2><div class="mut sm" style="margin-top:4px">Средняя оптовая цена из интернета · ' + qty(it.quantity) + ' ' + u + ' · продажа ' + rubk(it.unit_price * c.k) + ' за ' + u + '</div></div><button class="ib" data-x>' + IC.x + '</button></div>' +
+      '<div class="bd" data-b></div><div class="ft" data-f></div>');
+    var B = $('[data-b]', s.el), F = $('[data-f]', s.el), ctl = window.AbortController ? new AbortController() : null, done = false;
+    var show = function (w) {
+      var prof = function (p) { var pr = sell - p; return '<small class="' + (pr < 0 ? 'neg' : 'pos') + '">' + (pr >= 0 ? '+' : '') + fnum(pr, 2) + ' ₽ с ' + u + '</small>'; };
+      var row = function (o, k) {
+        return '<div class="opt wo' + (o.used ? '' : ' off') + '"><div class="on1">' + esc(o.title || o.seller) + '</div>' +
+          '<div class="op">' + (o.p ? rubk(o.p) + '<span class="pu"> / ' + u + '</span>' + prof(o.p) : '<span class="mut">—</span>') + '</div>' +
+          '<div class="on2">' + esc(o.seller) + (o.price ? ' · ' + rubk(o.price) + (o.pu ? ' ' + esc(o.pu) : '') : '') + (o.min ? ' · от ' + esc(o.min) : '') + (o.vat && !/не указ/i.test(o.vat) ? ' · ' + esc(o.vat) : '') + (o.date ? ' · ' + esc(o.date) : '') +
+          (o.retail ? ' · <span class="ul">розница</span>' : '') + (!o.fits ? ' · <span class="ul">не под ТЗ</span>' : '') +
+          (o.why ? '<div class="wwhy">' + esc(o.why) + '</div>' : '') +
+          '<div class="wact"><a class="lnk" href="' + esc(o.url) + '" target="_blank" rel="noopener nofollow">' + esc(webHost(o.url)) + ' ↗</a>' + (o.p ? '<button class="lnkb" data-one="' + k + '">взять эту цену</button>' : '') + '</div></div></div>';
+      };
+      var used = w.offers.filter(function (o) { return o.used; }), rest = w.offers.filter(function (o) { return !o.used; });
+      B.innerHTML = (w.price !== null ?
+        '<div class="wbig"><div><span class="mut sm">Средняя оптовая' + (w.retail ? ' (опта не нашлось — по рознице)' : '') + '</span><b>' + rubk(w.price) + ' <span class="pu">/ ' + u + '</span></b>' +
+          '<span class="mut sm">медиана по ' + w.n + ' ' + plural(w.n, 'предложению', 'предложениям', 'предложениям') + (w.n > 1 ? ' · от ' + rubk(w.low) + ' до ' + rubk(w.high) : '') + '</span></div>' + prof(w.price).replace('<small', '<small style="font-size:14px"') + '</div>'
+        : '<div class="note" style="margin-top:0">Подходящих оптовых цен со ссылками не нашлось. Попробуйте «Искать заново» или найдите вручную.</div>') +
+        (w.note ? '<div class="mut sm" style="margin-top:12px;line-height:1.5">' + esc(w.note) + '</div>' : '') +
+        (used.length ? '<div class="h3">Откуда цена · ' + used.length + '</div>' + used.map(function (o) { return row(o, w.offers.indexOf(o)); }).join('') : '') +
+        (rest.length ? '<div class="h3">Не вошли в среднюю · ' + rest.length + '</div>' + rest.map(function (o) { return row(o, w.offers.indexOf(o)); }).join('') : '') +
+        '<div class="mut sm" style="margin-top:16px">Нашёл Claude ' + esc((AI_MODELS.filter(function (x) { return x[0] === w.model; })[0] || [0, w.model])[1].split(' — ')[0]) + ' · ' + esc(dtRu(w.at)) + ' · ≈ $' + fnum(w.cost, 2) +
+        '. Цены из интернета — ориентир: перед подачей заявки проверьте их по ссылкам или звонком.</div>';
+      F.innerHTML = '<button class="btn gh" data-again>' + IC.ref + 'Искать заново</button><span class="sp" style="flex:1"></span><button class="btn gh" data-x2>Закрыть</button>' +
+        (w.price !== null ? '<button class="btn pri" data-use>Поставить ' + rubk(w.price) + '</button>' : '');
+      $('[data-x2]', s.el).onclick = s.close;
+      $('[data-again]', s.el).onclick = function () { s.close(); setTimeout(function () { webDlg(i, true); }, 230); };
+      var ub = $('[data-use]', s.el); if (ub) ub.onclick = function () { webSet(d, i, w.price, 'Средняя опт. из интернета', (used[0] || {}).url); s.close(); toast('Цена из интернета поставлена'); };
+      $$('[data-one]', s.el).forEach(function (b) { b.onclick = function () { var o = w.offers[Number(b.getAttribute('data-one'))]; webSet(d, i, o.p, 'Интернет: ' + o.seller, o.url); s.close(); toast('Цена поставлена'); }; });
+    };
+    if (it.web && !fresh) { show(it.web); return; }
+    var t0 = Date.now(), tm;
+    B.innerHTML = '<div class="aip"><div class="aiorb"><i></i><i></i><i></i></div><div><b>Claude ищет оптовые цены в интернете</b><div class="mut sm" style="margin-top:6px">Смотрит оптовиков Москвы и области, сверяет с требованиями ТЗ, пересчитывает в цену за ' + u + '. Обычно 30–90 секунд. <span data-t></span></div></div></div><div class="errt" data-e></div>';
+    F.innerHTML = '<button class="btn gh" data-cancel>Отмена</button>';
+    var tEl = $('[data-t]', s.el); tm = setInterval(function () { var sec = Math.round((Date.now() - t0) / 1000); tEl.textContent = Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2); }, 500);
+    $('[data-cancel]', s.el).onclick = function () { done = true; if (ctl) ctl.abort(); clearInterval(tm); s.close(); };
+    webAsk(cfg, it, ctl && ctl.signal).then(function (res) {
+      if (done) return; clearInterval(tm);
+      var w = webBuild(res, it, cfg);
+      it.web = w; touch(d); show(w);
+    }).catch(function (e) {
+      if (done) return; clearInterval(tm);
+      $('[data-e]', s.el).textContent = e.name === 'AbortError' ? 'Отменено' : /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? 'Нет связи с Claude — проверьте интернет' : e.message;
+      F.innerHTML = '<button class="btn gh" data-set>Настройки ИИ</button><span class="sp" style="flex:1"></span><button class="btn gh" data-x2>Закрыть</button><button class="btn pri" data-again>Повторить</button>';
+      $('[data-x2]', s.el).onclick = s.close; $('[data-set]', s.el).onclick = function () { s.close(); aiDlg(); };
+      $('[data-again]', s.el).onclick = function () { s.close(); setTimeout(function () { webDlg(i, true); }, 230); };
+    });
+  }
+
   /* ───────── закупочные цены: подбор ───────── */
   var STOP = /^(для|без|или|при|вид|сорт|высш|перв|втор|свеж|питье|продо|столо|упако|сельс|шлифо|ферме|скорл|хлебо|натур|гост|тех|кат|катег|весов|фасов|пачк|короб|мешо|штук|литр|килог|грамм|тип|марк|разм|нов|ассор|произ|пищев|молод)/;
   function stems(s) {
@@ -1527,7 +1659,7 @@
     d.items.forEach(function (it) { var k = norm(it.name); names[k] = (names[k] || 0) + 1; });
     d.items.forEach(function (it) {
       var s0 = it.src;
-      if (s0 && (s0.kind === 'hand' || s0.kind === 'file')) return;
+      if (s0 && (s0.kind === 'hand' || s0.kind === 'file' || s0.kind === 'web')) return;
       if (it.noAuto && it.purchase_price === null) return;
       /* 1) мои цены калькулятора — главный источник */
       var bk = bookFind(it);
@@ -2433,6 +2565,7 @@
       { t: 'Скопировать название', fn: function () { copyText(it.name, 'Название скопировано'); } },
       { t: 'Скопировать «товар — количество»', fn: function () { copyText(it.name + ' — ' + qty(it.quantity) + ' ' + it.unit, 'Скопировано'); } },
       it.spec ? { t: 'Скопировать требования ТЗ', fn: function () { copyText(it.spec, 'Требования скопированы'); } } : null,
+      { t: 'Средняя оптовая цена в интернете (ИИ)', fn: function () { webDlg(i); } },
       { t: 'Искать в Яндексе', fn: function () { window.open('https://yandex.ru/search/?text=' + encodeURIComponent(it.name + ' купить оптом'), '_blank', 'noopener'); } }
     ];
   }
@@ -2782,8 +2915,8 @@
       return '<button class="src find" data-pick><i class="d"></i><span>' + (S.idx.length ? (n ? 'Подобрать · похожих ' + n + (n >= 5 ? '+' : '') : 'Найти цену') : 'Найти цену') + '</span></button>';
     }
     var s = it.src || { kind: 'hand' };
-    var txt = s.kind === 'file' ? 'Из файла' : s.kind === 'hand' ? 'Вручную' : s.kind === 'book' ? 'Моя цена' + (norm(s.name) !== norm(it.name) ? ': ' + s.name : '') : (s.auto ? 'Проверьте: ' : '') + s.name;
-    var sub = s.kind === 'own' || s.kind === 'vend' ? s.who + (s.date ? ' · ' + dRu(s.date) : '') : s.kind === 'book' ? 'запомнена' + (s.date ? ' ' + dRu(s.date) : '') : '';
+    var txt = s.kind === 'file' ? 'Из файла' : s.kind === 'hand' ? 'Вручную' : s.kind === 'web' ? s.name : s.kind === 'book' ? 'Моя цена' + (norm(s.name) !== norm(it.name) ? ': ' + s.name : '') : (s.auto ? 'Проверьте: ' : '') + s.name;
+    var sub = s.kind === 'web' ? (it.web && it.web.n ? 'медиана по ' + it.web.n + ' · ' : '') + 'найдено ' + dRu(s.date) : s.kind === 'own' || s.kind === 'vend' ? s.who + (s.date ? ' · ' + dRu(s.date) : '') : s.kind === 'book' ? 'запомнена' + (s.date ? ' ' + dRu(s.date) : '') : '';
     var ubad = !s.conv && s.unit && it.unit && unitN(s.unit) !== unitN(it.unit);
     var warn = ubad ? ' title="Единица цены — «' + esc(s.unit) + '», в закупке — «' + esc(it.unit) + '»"' : ' title="' + esc(txt) + '"';
     return '<button class="src' + (s.auto ? ' auto' : '') + '" data-pick' + warn + '><i class="d"></i><div style="min-width:0"><span>' + esc(txt) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div></button>' +
@@ -3086,16 +3219,18 @@
       var s0 = sheet('<div class="hd"><div class="tx"><h2>' + esc(it.name) + '</h2></div><button class="ib" data-x>' + IC.x + '</button></div><div class="bd mut">' +
         (connected() ? (S.pst === 'load' ? 'Цены ещё загружаются…' : 'Цены с сайта документов не загрузились. Можно вписать цену вручную в поле строки.') :
           'Чтобы выбирать закупочные цены с сайта документов, подключите таблицу «Контракты ФД». Пока можно вписать цену вручную в поле строки.') + '</div>' +
-        '<div class="ft"><button class="btn gh" data-x>Закрыть</button>' + (connected() ? '<button class="btn pri" data-r>Загрузить цены</button>' : '<button class="btn pri" data-c>Подключить</button>') + '</div>');
+        '<div class="ft"><button class="btn sec" data-web>' + IC.web + 'Найти в интернете</button><span class="sp" style="flex:1"></span><button class="btn gh" data-x>Закрыть</button>' + (connected() ? '<button class="btn pri" data-r>Загрузить цены</button>' : '<button class="btn pri" data-c>Подключить</button>') + '</div>');
       var r0 = $('[data-r]', s0.el), c0 = $('[data-c]', s0.el);
       if (r0) r0.onclick = function () { s0.close(); loadPrices(true); };
       if (c0) c0.onclick = function () { s0.close(); setTimeout(pstDlg, 230); };
+      $('[data-web]', s0.el).onclick = function () { s0.close(); setTimeout(function () { webDlg(i); }, 230); };
       return;
     }
     var remember = true;
     var s = sheet('<div class="hd"><div class="tx"><h2>' + esc(it.name) + '</h2><div class="mut sm" style="margin-top:4px">' + qty(it.quantity) + ' ' + esc(it.unit) + ' · продажа ' + rubk(it.unit_price * c.k) + ' за ' + esc(it.unit || 'ед.') + ' после снижения</div></div><button class="ib" data-x>' + IC.x + '</button></div>' +
       '<div class="bd fix"><label class="find" style="max-width:none;margin:0">' + IC.find + '<input class="inp" data-s placeholder="Поиск товара в моих ценах и прайсах поставщиков"></label>' +
-      '<div class="tabs"><button data-k="" class="on">Все</button><button data-k="book">Мои цены</button><button data-k="own">Документы ФД</button><button data-k="vend">Поставщики</button></div></div>' +
+      '<div class="tabs"><button data-k="" class="on">Все</button><button data-k="book">Мои цены</button><button data-k="own">Документы ФД</button><button data-k="vend">Поставщики</button></div>' +
+      '<button class="webq" data-web>' + IC.web + '<span>' + (it.web && it.web.price !== null ? 'Интернет: средняя оптовая <b>' + rubk(it.web.price) + '</b> / ' + esc(it.unit || 'ед.') + ' · ' + it.web.n + ' ' + plural(it.web.n, 'источник', 'источника', 'источников') + ' — открыть' : 'Найти среднюю оптовую цену в интернете (ИИ)') + '</span></button></div>' +
       '<div class="bd res" data-res></div>' +
       '<div class="ft"><label class="chk"><input type="checkbox" data-rem checked>Запомнить для таких позиций</label>' +
       (it.purchase_price !== null ? '<button class="btn gh dang" data-clr>Убрать цену</button>' : '') + '<button class="btn sec" data-hand>Ввести вручную</button></div>');
@@ -3128,6 +3263,7 @@
     $$('[data-k]', s.el).forEach(function (b) { b.onclick = function () { kind = b.getAttribute('data-k'); $$('[data-k]', s.el).forEach(function (x) { x.classList.toggle('on', x === b); }); draw(); }; });
     $('[data-rem]', s.el).onchange = function (e) { remember = e.target.checked; };
     var clr = $('[data-clr]', s.el); if (clr) clr.onclick = function () { it.purchase_price = null; delete it.src; it.noAuto = true; s.close(); touch(d); refreshLine(i); };
+    $('[data-web]', s.el).onclick = function () { s.close(); setTimeout(function () { webDlg(i); }, 230); };
     $('[data-hand]', s.el).onclick = function () { s.close(); setTimeout(function () { var r = $('.lr[data-i="' + i + '"] [data-pp]'); if (r) { r.focus(); r.select(); } }, 240); };
     draw();
     if (window.innerWidth > 600) setTimeout(function () { si.focus(); }, 80);
