@@ -9,7 +9,7 @@
  * Все ключи и пароль лежат в листе «Настройки» этой таблицы — в коде их нет.
  * Обновлять код можно целиком: настройки и контракты при этом не теряются.
  */
-const CODE_VER = 13;
+const CODE_VER = 14;
 
 const SH_SET = 'Настройки';
 const SH_CON = 'Контракты';
@@ -1211,7 +1211,8 @@ function calcDel_(id) {
  * Удалённый с сайта расчёт (вручную или сам, после срока) не стирается, а уходит в подпапку «Удалённые».
  * Оглавление — лист «Архив расчётов» (для статистики): номер, название, заказчик, НМЦК, срок, статус, прибыль и т. д. */
 const ARCH_NAME = 'Контракты ФД — все расчёты', ARCH_DEL = 'Удалённые', SH_ARCH = 'Архив расчётов';
-const ARCH_COLS = ['Номер закупки', 'Название', 'Заказчик', 'НМЦК', 'Подача до', 'Статус', 'Снижение, %', 'Позиций', 'Позиций с ценой', 'Выручка после снижения', 'Закупка', 'Прибыль', 'Маржа, %', 'Заметка', 'Добавлен', 'Изменён', 'Удалён с сайта', 'Файл', 'id файла'];
+const ARCH_COLS = ['Номер закупки', 'Название', 'Заказчик', 'НМЦК', 'Подача до', 'Статус', 'Снижение, %', 'Позиций', 'Позиций с ценой', 'Выручка после снижения', 'Закупка', 'Прибыль', 'Маржа, %', 'Заметка', 'Добавлен', 'Изменён', 'Удалён с сайта', 'Файл', 'id файла',
+  /* v14: итоги торгов (сайт, блок «Итог торгов») */ 'Способ', 'Наше снижение на торгах, %', 'Снижение победителя, %', 'Участников', 'Победитель'];
 const ARCH_ST = { think: 'Думаем', go: 'Участвуем', sent: 'Заявка подана', won: 'Выиграли', lost: 'Проиграли', skip: 'Не участвуем' };
 function archFolder_() {
   const p = PropertiesService.getScriptProperties(), id = p.getProperty('ARCH_FOLDER');
@@ -1232,13 +1233,14 @@ function archSheet_() {
     sh = ss.insertSheet(SH_ARCH);
     sh.getRange(1, 1, 1, ARCH_COLS.length).setValues([ARCH_COLS]).setFontWeight('bold');
     sh.setFrozenRows(1); sh.setColumnWidth(2, 360); sh.setColumnWidth(3, 260);
-  }
+  } else if (sh.getLastColumn() < ARCH_COLS.length) sh.getRange(1, 1, 1, ARCH_COLS.length).setValues([ARCH_COLS]).setFontWeight('bold');
   return sh;
 }
 function archRows_(sh) {
   const n = sh.getLastRow(); if (n < 2) return [];
   return sh.getRange(2, 1, n - 1, ARCH_COLS.length).getDisplayValues().map(function (r, i) {
-    return { _r: i + 2, id: String(r[0]).trim(), title: r[1], customer: r[2], deadline: r[4], status: r[5], profit: r[11], margin: r[12], updated: r[15], deleted: r[16], fid: r[18] };
+    return { _r: i + 2, id: String(r[0]).trim(), title: r[1], customer: r[2], nmck: r[3], deadline: r[4], status: r[5], cut: r[6], profit: r[11], margin: r[12], updated: r[15], deleted: r[16], fid: r[18],
+      method: r[19], bid: r[20], wcut: r[21], parts: r[22], winner: r[23] };
   }).filter(function (r) { return r.id; });
 }
 /* цифры расчёта для оглавления — как на сайте: выручка × (1 − снижение) − налог − закупка − логистика */
@@ -1271,11 +1273,12 @@ function archPut_(id, d, deleted) {
     const par = f.getParents(), cur = par.hasNext() ? par.next().getId() : '';
     if (cur !== target.getId()) f.moveTo(target);
     const old = row || {};
-    const dd = d || {}, m = d ? archNums_(d) : null;
+    const dd = d || {}, m = d ? archNums_(d) : null, out = dd.out || {};
     const vals = [id, String(dd.title || old.title || '').slice(0, 300), String(dd.customer || old.customer || '').slice(0, 300), numOr_(dd.nmck) === null ? '' : numOr_(dd.nmck),
       String(dd.deadline || old.deadline || ''), ARCH_ST[dd.status] || dd.status || old.status || '', numOr_(dd.cut) === null ? '' : numOr_(dd.cut),
       m ? m.n : '', m ? m.known : '', m ? m.rev : '', m ? m.buy : '', m ? m.profit : '', m ? m.margin : '', String(dd.note || '').slice(0, 500),
-      String(dd.added || ''), String(dd.updated || now_()), deleted ? now_() : '', f.getUrl(), f.getId()];
+      String(dd.added || ''), String(dd.updated || now_()), deleted ? now_() : '', f.getUrl(), f.getId(),
+      archHow_(dd) || old.method || '', archNum_(out.bid), archNum_(out.wcut), archNum_(out.parts), String(out.winner || '').slice(0, 200)];
     if (row && !d) { /* только перенос в «Удалённые» — цифры не трогаем */
       sh.getRange(row._r, 17, 1, 3).setValues([[deleted ? now_() : '', f.getUrl(), f.getId()]]);
       return;
@@ -1285,9 +1288,16 @@ function archPut_(id, d, deleted) {
     sh.getRange(r, 1).setNumberFormat('@').setValue(id);
   } finally { lock.releaseLock(); }
 }
+function archNum_(v) { const n = numOr_(v); return n === null ? '' : n; }
+/* способ закупки: поле method, «Способ» в описании или начало названия («Аукцион · …») */
+function archHow_(d) {
+  const f = ((d.info && d.info.facts) || []).filter(function (x) { return /способ/i.test(x.k || ''); })[0];
+  const s = String((d.method || '') + ' ' + (f ? f.v : '') + ' ' + String(d.title || '').split('·')[0]).toLowerCase();
+  return /аукцион/.test(s) ? 'Аукцион' : /котиров/.test(s) ? 'Котировки' : /конкурс/.test(s) ? 'Конкурс' : /запрос предлож/.test(s) ? 'Запрос предложений' : /единствен/.test(s) ? 'Единственный поставщик' : '';
+}
 /* список архива для сайта (вкладка «История» — кнопка «Вернуть») */
 function archList_() {
-  return { ok: true, ver: CODE_VER, rows: archRows_(archSheet_()).map(function (r) { return { id: r.id, title: r.title, customer: r.customer, deadline: r.deadline, status: r.status, profit: r.profit, margin: r.margin, updated: r.updated, deleted: r.deleted }; }) };
+  return { ok: true, ver: CODE_VER, rows: archRows_(archSheet_()).map(function (r) { return { id: r.id, title: r.title, customer: r.customer, nmck: r.nmck, deadline: r.deadline, status: r.status, cut: r.cut, profit: r.profit, margin: r.margin, updated: r.updated, deleted: r.deleted, method: r.method, bid: r.bid, wcut: r.wcut, parts: r.parts, winner: r.winner }; }) };
 }
 function archGet_(id) {
   id = String(id || '').trim();
