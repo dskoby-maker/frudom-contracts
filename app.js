@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 55;
+  var VER = 56;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -186,6 +186,7 @@
     '#fdc .tile em{display:block;font-style:normal;font-size:12.5px;color:var(--mut);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#fdc .tile input{width:100%;border:0;background:none;outline:0;font-size:24px;font-weight:650;letter-spacing:-.045em;padding:0}',
     '#fdc .tin{display:flex;align-items:baseline;gap:4px}#fdc .tin span{font-size:24px;font-weight:650;flex:none}',
+    '#fdc .tin input.long{font-size:22px!important;letter-spacing:-.03em}',
     '#fdc .tile.edit{cursor:text}#fdc .tile.edit:focus-within{background:var(--fld);box-shadow:inset 0 0 0 2px var(--ink)}',
     '#fdc .tile.big{background:var(--inv);color:var(--invt)}',
     '#fdc .tile.big small,#fdc .tile.big em{color:rgba(243,243,239,.6)}',
@@ -304,6 +305,10 @@
     '#fdc .wbig>div{display:flex;flex-direction:column;gap:4px}#fdc .wbig b{font-size:28px;font-weight:700;letter-spacing:-.03em}#fdc .wbig .pu{font-size:15px;font-weight:500;color:var(--mut)}',
     '#fdc .opt.wo{cursor:default}#fdc .opt.wo.off{opacity:.62}#fdc .wwhy{margin-top:4px;color:var(--mut);line-height:1.4}',
     '#fdc .wact{display:flex;gap:16px;align-items:center;margin-top:6px;flex-wrap:wrap}#fdc .wact .lnk{font-size:12.5px}',
+    '#fdc .note.um{display:block}#fdc .note.um .umt{line-height:1.5}#fdc .note.um .umt b{display:block;margin-bottom:4px}',
+    '#fdc .umr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}#fdc .umr>span:first-child{margin-right:4px;font-weight:600}',
+    '#fdc .umr button[data-use]{height:32px;padding:0 12px;border-radius:10px;background:var(--fld);font-size:13px;font-weight:600;color:inherit}#fdc .umr button[data-use].on{background:var(--inv);color:var(--invt)}',
+    '#fdc .umr .mi{width:56px;height:32px;text-align:right}#fdc .umw{margin-top:10px;font-size:13px;opacity:.9}#fdc .umw.neg{color:var(--bad);font-weight:600}',
     '#fdc .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);cursor:pointer;margin-right:auto}',
     '#fdc .chk input{accent-color:var(--ink);width:16px;height:16px}',
     '#fdc .lab{display:block;font-size:12.5px;font-weight:500;color:var(--mut);margin:18px 0 8px}',
@@ -893,13 +898,13 @@
     var items = d.items.slice(0, 800).map(function (x, i) {
       var q = num(x.quantity), p = num(x.unit_price), pp = num(x.purchase_price);
       if (!x || !String(x.name || '').trim()) throw new Error('У позиции №' + (i + 1) + ' нет названия');
-      if (q === null || q <= 0) throw new Error('У позиции «' + x.name + '» нет количества');
+      if (q === null || q <= 0) { q = 1; x.qe = true; } /* количество не указано — «по цене за единицу» */
       if (p === null || p < 0) throw new Error('У позиции «' + x.name + '» нет цены');
       var it = { name: String(x.name).trim().slice(0, 300), quantity: q, unit: String(x.unit || '').trim().slice(0, 20), unit_price: p, purchase_price: pp !== null && pp >= 0 ? pp : null, note: String(x.note || '').slice(0, 300) };
       var spec = x.spec || x.tz || x.ch; if (spec) it.spec = String(spec).slice(0, 6000);
       if (it.purchase_price !== null) it.src = x.src && typeof x.src === 'object' ? x.src : { kind: 'file' };
       else if (x.noAuto) it.noAuto = true;
-      if (x.qe) it.qe = true;
+      if (x.qe) it.qe = true; if (x.qe && x.qu) it.qu = 1; if (x.web && typeof x.web === 'object' && Array.isArray(x.web.offers)) it.web = x.web;
       return it;
     });
     if (!items.length) throw new Error('В файле нет позиций');
@@ -912,7 +917,8 @@
       cut: num(d.cut) !== null ? Math.min(99, Math.max(0, num(d.cut))) : 10, items: items, added: d.added || nowIso(), updated: d.updated || nowIso(),
       info: cleanInfo(d.info),
       status: ST_K[d.status] ? d.status : '', note: String(d.note || '').slice(0, 2000), months: num(d.months) > 0 ? Math.round(num(d.months)) : 0,
-      logi: d.logi && typeof d.logi === 'object' ? { n: num(d.logi.n) || 0, p: num(d.logi.p) || 0 } : null
+      logi: d.logi && typeof d.logi === 'object' ? { n: num(d.logi.n) || 0, p: num(d.logi.p) || 0 } : null,
+      qm: d.qm === 'qty' || d.qm === 'money' ? d.qm : '', use: num(d.use) > 0 && num(d.use) <= 100 ? num(d.use) : 0
     };
   }
   /* Описание контракта: только простые данные, не больше ~30 000 знаков. */
@@ -940,7 +946,7 @@
       /* тот же контракт ещё раз: сохраняем мои цены, снижение и логистику */
       var mine = {}; old.items.forEach(function (x) { if (x.purchase_price !== null) mine[norm(x.name) + '|' + unitN(x.unit) + '|' + x.unit_price] = x; });
       d.items.forEach(function (x) { var m = mine[norm(x.name) + '|' + unitN(x.unit) + '|' + x.unit_price]; if (x.purchase_price === null && m) { x.purchase_price = m.purchase_price; x.src = m.src; } });
-      d.cut = old.cut; if (!raw.logistics && old.logistics) d.logistics = old.logistics; d.added = old.added;
+      d.cut = old.cut; if (!raw.logistics && old.logistics) d.logistics = old.logistics; d.added = old.added; if (old.qm) d.qm = old.qm; if (old.use) d.use = old.use;
       if (!d.months && old.months) d.months = old.months;
       if (!d.status && old.status) d.status = old.status; if (!d.note && old.note) d.note = old.note; if (!d.logi && old.logi) d.logi = old.logi;
       if (!d.info && old.info) d.info = old.info;
@@ -1945,9 +1951,9 @@
   function isOur(name) { return !!ourGrp(name); }
   function ourGroups(items) { var g = {}; (items || []).forEach(function (it) { var k = ourGrp(it.name); if (k) g[k] = 1; }); return Object.keys(OUR_G).filter(function (k) { return g[k]; }).map(function (k) { return OUR_G[k]; }); }
   function vegOf(d) {
-    var all = 0, sum = 0, its = [];
-    (d.items || []).forEach(function (it) {
-      var s = (num(it.quantity) || 0) * (num(it.unit_price) || 0); all += s;
+    var all = 0, sum = 0, its = [], um = d.items && qMode(d) ? qShares(d) : null;
+    (d.items || []).forEach(function (it, i) {
+      var s = um ? num(d.nmck) * um[i] : (num(it.quantity) || 0) * (num(it.unit_price) || 0); all += s;
       if (isOur(it.name)) { sum += s; its.push(it); }
     });
     return { sum: sum, all: all, share: all > 0 ? sum / all : 0, items: its };
@@ -2342,9 +2348,51 @@
     var au = $('[data-auto]', s.el); if (au) au.onclick = function () { d.months = 0; s.close(); touch(d); upd(); };
   }
   /* ───────── расчёт ───────── */
+  /* Закупка «по цене за единицу» (количество не определено): заказчик тратит до суммы контракта (НМЦК),
+   * снижение уменьшает цены за единицу, а не сумму — за те же деньги везём больше товара.
+   * Режим «по деньгам»: выручка = НМЦК × освоение, деньги делятся между позициями по долям:
+   * доля = примерное количество × цена (если вписано), у невписанных — средняя доля вписанных (никто не вписан — поровну). */
+  function qMode(d) {
+    if (!d || d.qm === 'qty' || !(num(d.nmck) > 0)) return false;
+    var n = d.items.filter(function (x) { return x.qe; }).length;
+    return n > 0 && (d.qm === 'money' || n === d.items.length);
+  }
+  function qTyped(it) { return !it.qe || !!it.qu || num(it.quantity) !== 1; }
+  function useOf(d) { var u = num(d.use); return u !== null && u > 0 && u <= 100 ? u : 90; }
+  function qShares(d) {
+    var sh = d.items.map(function (it) { return !qTyped(it) ? null : Math.max(0, (num(it.quantity) || 0) * (num(it.unit_price) || 0)); });
+    var kn = sh.filter(function (x) { return x !== null && x > 0; }), avg = kn.length ? kn.reduce(function (a, x) { return a + x; }, 0) / kn.length : 1;
+    sh = sh.map(function (x) { return x === null ? avg : x; });
+    var W = sh.reduce(function (a, x) { return a + x; }, 0) || 1;
+    return sh.map(function (x) { return x / W; });
+  }
   function calc(d) {
     var k = 1 - (d.cut || 0) / 100, tax = (num(d.tax_percent) === null ? 8 : num(d.tax_percent)) / 100, log = d.logistics || 0;
     var o = { k: k, tax: tax, log: log, lines: [], sum: 0, rev: 0, cost: 0, known: 0, kRev: 0, miss: 0, minus: 0 };
+    if (qMode(d)) {
+      var U = useOf(d) / 100, R = num(d.nmck) * U, w = qShares(d), A = 0, Wk = 0, worst = null;
+      o.um = { use: U * 100, R: R, nmck: num(d.nmck) };
+      d.items.forEach(function (it, i) {
+        var rev = R * w[i], p = num(it.unit_price) || 0, sell = p * k, has = it.purchase_price !== null && it.purchase_price !== undefined && p > 0;
+        var vol = sell > 0 ? rev / sell : 0, cost = has ? vol * it.purchase_price : null, pr = has ? rev * (1 - tax) - cost : null;
+        o.sum += rev / k; o.rev += rev;
+        if (has) { o.cost += cost; o.known++; o.kRev += rev; A += w[i] * it.purchase_price / p; Wk += w[i]; if (pr < 0) o.minus++; } else o.miss++;
+        var m = has && rev > 0 ? pr / rev : has ? 1 - tax - it.purchase_price / (sell || 1) : null;
+        if (m !== null && (!worst || m < worst.m)) worst = { m: m, i: i };
+        o.lines.push({ base: rev / k, rev: rev, cost: cost, pr: pr, m: m, vol: vol, w: w[i] });
+      });
+      o.um.worst = worst;
+      o.taxSum = o.rev * tax; o.full = o.miss === 0;
+      var lg = o.full ? log : log * (Wk || 0);
+      o.profit = o.kRev * (1 - tax) - o.cost - lg;
+      o.margin = o.kRev > 0 ? o.profit / o.kRev : 0;
+      o.inv = o.cost + lg; o.roi = o.inv > 0 ? o.profit / o.inv : null;
+      /* снижение, при котором маржа = m: A / k = 1 − налог − m − логистика / выручка */
+      var a = Wk > 0 ? A / Wk : 0;
+      o.cutFor = function (m) { var den = 1 - tax - m - (R > 0 ? log / R : 0); return den > 0 && a > 0 ? 1 - a / den : -1; };
+      o.be = o.full && R > 0 ? o.cutFor(0) : null;
+      return o;
+    }
     d.items.forEach(function (it) {
       var base = it.quantity * it.unit_price, rev = base * k, has = it.purchase_price !== null && it.purchase_price !== undefined;
       var cost = has ? it.quantity * it.purchase_price : null, pr = has ? rev * (1 - tax) - cost : null;
@@ -2359,7 +2407,8 @@
     /* ROI — прибыль от вложенных денег: закупка + логистика (налог платится из выручки, не вкладывается) */
     o.inv = o.cost + log; o.roi = o.inv > 0 ? o.profit / o.inv : null;
     /* максимальное снижение без убытка */
-    o.be = o.full && o.sum > 0 ? 1 - (o.cost + log) / ((1 - tax) * o.sum) : null;
+    o.cutFor = function (m) { var den = 1 - tax - m; return den > 0 && o.sum > 0 ? 1 - (o.cost + log) / den / o.sum : -1; };
+    o.be = o.full && o.sum > 0 ? o.cutFor(0) : null;
     return o;
   }
 
@@ -2813,7 +2862,7 @@
     cutN.oninput = function () { var v = num(cutN.value); if (v !== null) setCut(v, 'n'); };
     cutN.onblur = function () { cutN.value = fnum(d.cut, 1); };
     $$('[data-q]', main.querySelector('.quick')).forEach(function (b) { b.onclick = function () { setCut(Number(b.getAttribute('data-q'))); }; });
-    priceI.oninput = function () { var v = num(priceI.value), cc = calc(d); if (v !== null && cc.sum > 0) setCut((1 - v / cc.sum) * 100, 'p'); };
+    priceI.oninput = function () { var v = num(priceI.value), cc = calc(d); if (cc.um) return; if (v !== null && cc.sum > 0) setCut((1 - v / cc.sum) * 100, 'p'); };
     priceI.onblur = function () { upd(); };
     logI.oninput = function () { d.logistics = Math.max(0, num(logI.value) || 0); upd('l'); touchSoon(d); };
     [priceI, logI, cutN].forEach(function (i) { i.onkeydown = function (e) { if (e.key === 'Enter') i.blur(); }; });
@@ -2870,11 +2919,12 @@
     if (t) L.push('Контракт до: ' + t.full);
     if (d.status) L.push('Статус: ' + ST_K[d.status]);
     L.push('');
-    L.push('Снижение ' + fnum(d.cut || 0, 1) + '% → цена ' + rub(c.rev));
+    if (c.um) L.push('Цена за единицу: снижение ' + fnum(d.cut || 0, 1) + '% · количество не указано — выручка по заявкам ≈ ' + rub(c.rev) + ' (' + fnum(c.um.use, 0) + '% от НМЦК)');
+    else L.push('Снижение ' + fnum(d.cut || 0, 1) + '% → цена ' + rub(c.rev));
     L.push('Закупка: ' + rub(c.cost) + (c.full ? '' : ' (цены у ' + c.known + ' из ' + d.items.length + ')') + ' · налог ' + fnum(c.tax * 100, 1) + '%: ' + rub(c.taxSum) + (c.log ? ' · логистика: ' + rub(c.log) : ''));
     L.push('Прибыль: ' + rub(c.profit) + ' · маржа ' + fnum(c.margin * 100, 1) + '%' + (c.roi !== null ? ' · ROI ' + fnum(c.roi * 100, 1) + '% на вложенные' : ''));
     var mo = monthsOf(d); if (mo) L.push('В месяц (' + mo.n + ' мес.): чистыми ' + rub(c.profit / mo.n) + ' · закупка ' + rub(c.cost / mo.n));
-    if (c.be !== null) L.push(c.be > 0 ? 'Без убытка можно снижать до ' + fnum(Math.floor(c.be * 1000) / 10, 1) + '% (мин. цена ' + rub(c.sum * (1 - c.be)) + ')' : 'Убыток даже без снижения');
+    if (c.be !== null) L.push(c.be > 0 ? 'Без убытка можно снижать до ' + fnum(Math.floor(c.be * 1000) / 10, 1) + '%' + (c.um ? '' : ' (мин. цена ' + rub(c.sum * (1 - c.be)) + ')') : 'Убыток даже без снижения');
     if (pts.length) { L.push(''); L.push('Доставка:'); pts.forEach(function (p, j) { L.push((j + 1) + ') ' + (p.address || p.name) + (p.note ? ' — ' + p.note : '')); }); }
     if (d.note) { L.push(''); L.push('Заметка: ' + d.note); }
     if (d.url) { L.push(''); L.push(d.url); }
@@ -2930,7 +2980,8 @@
       rows.push('<div class="lr' + (anim ? ' in' : '') + '" data-i="' + i + '" style="' + (anim ? 'animation-delay:' + Math.min(j++ * 25, 350) + 'ms' : '') + '">' +
         '<div class="c1 nm">' + esc(it.name) + (it.note ? '<small>' + esc(it.note) + '</small>' : '') +
         (it.spec ? '<button class="tzb' + (S.tz[i] ? ' on' : '') + '" data-tz>Требования ТЗ ' + IC.down + '</button>' : '') + '</div>' +
-        '<div class="c2"><span class="lb">Количество</span>' + (it.qe ? '<div class="qew"><input class="mi qi" data-qi inputmode="decimal" value="' + esc(qty(it.quantity)) + '"><span>' + esc(it.unit) + '</span></div><small class="qen" title="Заказчик не указал количество — впишите своё">примерно</small>' : qty(it.quantity) + ' ' + esc(it.unit)) + '</div>' +
+        '<div class="c2"><span class="lb">Количество</span>' + (it.qe && c.um ? '<div class="qew"><input class="mi qi" data-qi inputmode="decimal" value="' + (qTyped(it) ? esc(qty(it.quantity)) : '') + '" placeholder="' + esc(qty(Math.round(c.lines[i].vol))) + '"><span>' + esc(it.unit) + '</span></div><small class="qen" data-qv title="Сколько привезёте за выручку этой позиции при текущем снижении">' + (qTyped(it) ? 'примерно' : 'по деньгам') + '</small>' :
+          it.qe ? '<div class="qew"><input class="mi qi" data-qi inputmode="decimal" value="' + esc(qty(it.quantity)) + '"><span>' + esc(it.unit) + '</span></div><small class="qen" title="Заказчик не указал количество — впишите своё">примерно</small>' : qty(it.quantity) + ' ' + esc(it.unit)) + '</div>' +
         '<div class="c3 r"><span class="lb">НМЦК за ед.</span>' + rubk(it.unit_price) + '<div class="n2" data-after></div></div>' +
         '<div class="c4 pp"><span class="lb">Закупка за ед.</span><div class="miw"><input class="mi" data-pp inputmode="decimal" placeholder="нет цены" value="' + moneyShow(it.purchase_price) + '"></div><div data-src>' + srcHtml(it) + '</div></div>' +
         '<div class="c5 r pr"><span class="lb">Прибыль по строке</span><b data-lp></b><div class="n2" data-lm></div><div class="mb"><i data-lb></i></div></div>' +
@@ -2946,8 +2997,12 @@
     moneyIn(inp);
     var qi = $('[data-qi]', row);
     if (qi) {
-      qi.oninput = function () { var v = num(qi.value); if (v && v > 0) { it.quantity = v; upd(); touchSoon(d); } };
-      qi.onblur = function () { qi.value = qty(it.quantity); };
+      qi.oninput = function () {
+        var v = num(qi.value);
+        if (v && v > 0) { it.quantity = v; it.qu = 1; upd(); touchSoon(d); }
+        else if (!qi.value.trim() && qTyped(it) && qMode(d)) { delete it.qu; it.quantity = 1; upd(); touchSoon(d); }
+      };
+      qi.onblur = function () { if (qMode(d)) { qi.value = qTyped(it) ? qty(it.quantity) : ''; return; } qi.value = qty(it.quantity); };
       qi.onfocus = function () { qi.select(); };
       qi.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); var nx = row.nextElementSibling; while (nx && !$('[data-qi]', nx)) nx = nx.nextElementSibling; if (nx) $('[data-qi]', nx).focus(); else qi.blur(); } };
     }
@@ -2980,7 +3035,10 @@
       : 'linear-gradient(90deg,' + ac + ' 0 ' + b + '%,' + bad + ' ' + b + '% ' + p + '%,#F6DCD9 ' + p + '% 100%)';
     var be = $('[data-be]', M); be.style.left = Math.min(100, b) + '%'; be.style.opacity = bePct === null || bePct > 50 || bePct < 0 ? '0' : '.7';
     var bel = $('[data-bel]', M);
-    if (c.full) {
+    if (c.full && c.um) {
+      bel.innerHTML = bePct <= 0 ? '<span class="neg">Убыток даже без снижения — закупка и логистика дороже, чем платит заказчик.</span>' :
+        'Без убытка можно снижать цены за единицу до <b>' + fnum(Math.floor(bePct * 10) / 10, 1) + '%</b> · сумма контракта остаётся <b>' + rub(c.um.nmck) + '</b>, за неё повезёте больше товара';
+    } else if (c.full) {
       bel.innerHTML = bePct <= 0 ? '<span class="neg">Убыток даже без снижения — закупка и логистика дороже контракта.</span>' :
         'Без убытка можно снижать до <b>' + fnum(Math.floor(bePct * 10) / 10, 1) + '%</b> · минимальная цена <b>' + rub(c.sum * (1 - bePct / 100)) + '</b>';
     } else bel.innerHTML = '<span>Не хватает закупочных цен у ' + c.miss + ' ' + plural(c.miss, 'позиции', 'позиций', 'позиций') + ' — порог без убытка появится, когда заполните все.</span>';
@@ -2989,15 +3047,18 @@
     var tg = $('[data-tgm]', M), th = '';
     if (c.full && c.sum > 0) {
       th = '<span>Нужна маржа:</span>' + [5, 10, 15, 20].map(function (m) {
-        var den = 1 - c.tax - m / 100, cut = den > 0 ? (1 - (c.cost + c.log) / den / c.sum) * 100 : -1;
+        var cut = c.cutFor(m / 100) * 100;
         cut = Math.floor(cut * 10) / 10;
         return cut < 0 ? '<button disabled title="Не получится даже без снижения">' + m + '% · нельзя</button>' : '<button data-tg="' + cut + '" title="Снижение до ' + fnum(cut, 1) + '% даст маржу ' + m + '%">' + m + '% → до −' + fnum(cut, 1) + '%</button>';
       }).join('');
     }
     if (tg._h !== th) { tg._h = th; tg.innerHTML = th; $$('[data-tg]', tg).forEach(function (b) { b.onclick = function () { if (S.setCut) S.setCut(Number(b.getAttribute('data-tg'))); }; }); }
     var priceI = $('[data-price]', M);
+    priceI.readOnly = !!c.um;
     if (from !== 'p' && document.activeElement !== priceI) priceI.value = moneyShow(Math.round(c.rev));
-    $('[data-k1]', M).textContent = Math.abs(c.sum - d.nmck) > Math.max(1, d.nmck * 0.002) ? 'позиции ' + rub(c.sum) + ', НМЦК ' + rub(d.nmck) : 'НМЦК ' + rub(d.nmck);
+    priceI.classList.toggle('long', priceI.value.length > 9);
+    if (c.um) $('[data-k1]', M).textContent = 'по заявкам: ' + fnum(c.um.use, 0) + '% от ' + rub(c.um.nmck);
+    else $('[data-k1]', M).textContent = Math.abs(c.sum - d.nmck) > Math.max(1, d.nmck * 0.002) ? 'позиции ' + rub(c.sum) + ', НМЦК ' + rub(d.nmck) : 'НМЦК ' + rub(d.nmck);
     $('[data-taxl]', M).textContent = 'Налог ' + fnum(c.tax * 100, 1) + '%';
     tw($('[data-v="tax"]', M), c.taxSum, rub);
     tw($('[data-v="cost"]', M), c.cost, rub);
@@ -3022,13 +3083,24 @@
     if (c.miss && S.idx.length) wh = '<div class="note"><span>Нет закупочной цены у ' + c.miss + ' ' + plural(c.miss, 'позиции', 'позиций', 'позиций') + '.</span><span class="sp"></span><button class="btn sec" data-showmiss style="height:34px">Показать</button></div>';
     else if (c.miss && !connected()) wh = '<div class="note info"><span>Подключите таблицу — закупочные цены с сайта документов подставятся сами.</span><span class="sp"></span><button class="btn sec" data-conn style="height:34px">Подключить</button></div>';
     var qes = d.items.filter(function (x) { return x.qe; }).length;
-    if (qes) wh = '<div class="note"><span>Заказчик не указал количество у ' + qes + ' ' + plural(qes, 'позиции', 'позиций', 'позиций') + ' (оплата по цене за единицу). Впишите примерное количество за весь срок — поле «примерно» в строке' + (d.info && d.info.src === 'ai' ? '' : ', или нажмите «Разбор ИИ» — он поищет объёмы в документах') + '.</span></div>' + wh;
+    if (c.um) {
+      var ww = c.um.worst, wit = ww ? d.items[ww.i] : null, typed = d.items.filter(function (x) { return x.qe && qTyped(x); }).length;
+      wh = '<div class="note um"><div class="umt"><b>Количество не указано — считаю по деньгам контракта.</b> Заказчик платит по цене за единицу и тратит до ' + rub(c.um.nmck) +
+        '. Снижение уменьшает цены, а не сумму: за те же деньги вы привезёте больше товара. Выручка = НМЦК × освоение; деньги делятся между позициями ' +
+        (typed ? 'по вашим примерным количествам (у остальных — средняя доля)' : 'поровну — впишите «примерно», если знаете, что берут больше') + '.</div>' +
+        '<div class="umr"><span>Заказчик освоит:</span>' + [70, 80, 90, 100].map(function (u) { return '<button data-use="' + u + '" class="' + (Math.abs(c.um.use - u) < 0.01 ? 'on' : '') + '">' + u + '%</button>'; }).join('') +
+        '<input class="mi" data-usei inputmode="decimal" value="' + fnum(c.um.use, 0) + '" title="Свой процент"><span>%</span><span class="sp"></span><button class="lnkb" data-qm="qty">считать по количеству</button></div>' +
+        (ww && c.full ? '<div class="umw ' + (ww.m < 0 ? 'neg' : '') + '">Если будут заказывать в основном «' + esc(wit.name) + '» — маржа ' + fnum(ww.m * 100, 1) + '%' + (ww.m < 0 ? ' (в минус). Проверьте цену этой позиции: заказчик сам решает, что и сколько брать.' : '. Это худший случай по набору заказов.') + '</div>' : '') + '</div>' + wh;
+    } else if (qes) wh = '<div class="note"><span>Заказчик не указал количество у ' + qes + ' ' + plural(qes, 'позиции', 'позиций', 'позиций') + ' (оплата по цене за единицу). Впишите примерное количество за весь срок — поле «примерно» в строке' + (d.info && d.info.src === 'ai' ? '' : ', или нажмите «Разбор ИИ» — он поищет объёмы в документах') + '.</span>' + (num(d.nmck) > 0 ? '<span class="sp"></span><button class="btn sec" data-qm="money" style="height:34px">Считать по деньгам контракта</button>' : '') + '</div>' + wh;
     var autos = d.items.filter(function (x) { return x.src && x.src.auto; }).length;
     if (autos) wh += '<div class="note info"><span>' + autos + ' ' + plural(autos, 'цена подобрана', 'цены подобраны', 'цен подобрано') + ' по похожему названию — проверьте (жёлтая подпись под ценой).</span></div>';
     if (w.innerHTML !== wh) {
       w.innerHTML = wh;
       var sm = $('[data-showmiss]', w); if (sm) sm.onclick = function () { S.filter = 'miss'; lines(true); seg(); $('[data-lines]').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); };
       var cn = $('[data-conn]', w); if (cn) cn.onclick = pstDlg;
+      $$('[data-qm]', w).forEach(function (b) { b.onclick = function () { d.qm = b.getAttribute('data-qm'); touch(d); lines(false); upd(); }; });
+      $$('[data-use]', w).forEach(function (b) { b.onclick = function () { d.use = Number(b.getAttribute('data-use')); touch(d); lines(false); upd(); }; });
+      var ui = $('[data-usei]', w); if (ui) { ui.onchange = function () { var v = num(ui.value); if (v !== null && v > 0 && v <= 100) { d.use = v; touch(d); lines(false); upd(); } else ui.value = fnum(useOf(d), 0); }; ui.onkeydown = function (e) { if (e.key === 'Enter') ui.blur(); }; }
     }
     $('[data-cnt="miss"]', M).textContent = c.miss || '';
     $('[data-cnt="minus"]', M).textContent = c.minus || '';
@@ -3044,6 +3116,8 @@
       var i = Number(row.getAttribute('data-i')), it = d.items[i], l = c.lines[i];
       var ae = $('[data-after]', row), ah = (d.cut ? '<span>после торгов <b>' + rubk(it.unit_price * c.k) + '</b></span>' : '') + '<span>минус налог ' + fnum(c.tax * 100, 0) + '% <b>' + rubk(it.unit_price * c.k * (1 - c.tax)) + '</b></span>';
       if (ae._h !== ah) { ae._h = ah; ae.innerHTML = ah; }
+      var qv = $('[data-qv]', row), qi = $('[data-qi]', row);
+      if (c.um && qv && l.vol !== undefined) { var vv = qty(Math.round(l.vol)); qv.textContent = qTyped(it) ? 'примерно' : 'по деньгам'; if (qi) qi.placeholder = vv; }
       var lp = $('[data-lp]', row), lm = $('[data-lm]', row), lb = $('[data-lb]', row);
       if (l.pr === null) { lp.className = 'mut'; lp._v = undefined; lp.textContent = '—'; lm.textContent = 'нет закупочной цены'; lb.style.width = '0'; return; }
       lp.className = l.pr < 0 ? 'neg' : 'pos';

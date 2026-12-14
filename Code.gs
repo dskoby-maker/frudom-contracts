@@ -9,7 +9,7 @@
  * Все ключи и пароль лежат в листе «Настройки» этой таблицы — в коде их нет.
  * Обновлять код можно целиком: настройки и контракты при этом не теряются.
  */
-const CODE_VER = 14;
+const CODE_VER = 15;
 
 const SH_SET = 'Настройки';
 const SH_CON = 'Контракты';
@@ -1247,7 +1247,20 @@ function archRows_(sh) {
 function archNums_(d) {
   const items = (d && d.items) || [], cut = (numOr_(d && d.cut) || 0) / 100, tax = (numOr_(d && d.tax_percent) === null ? 8 : numOr_(d.tax_percent)) / 100;
   let rev = 0, buy = 0, known = 0;
-  items.forEach(function (x) {
+  const nm = numOr_(d && d.nmck) || 0, nqe = items.filter(function (x) { return x.qe; }).length;
+  const um = d && d.qm !== 'qty' && nm > 0 && nqe > 0 && (d.qm === 'money' || nqe === items.length);
+  if (um) {
+    /* «по цене за единицу» — как на сайте (qMode/qShares): выручка = НМЦК × освоение, деньги по долям позиций */
+    const u0 = numOr_(d.use), U = (u0 !== null && u0 > 0 && u0 <= 100 ? u0 : 90) / 100, R = nm * U, k = 1 - cut;
+    let sh = items.map(function (x) { return x.qe && !x.qu && numOr_(x.quantity) === 1 ? null : Math.max(0, (numOr_(x.quantity) || 0) * (numOr_(x.unit_price) || 0)); });
+    const kn = sh.filter(function (v) { return v !== null && v > 0; }), avg = kn.length ? kn.reduce(function (a, v) { return a + v; }, 0) / kn.length : 1;
+    sh = sh.map(function (v) { return v === null ? avg : v; });
+    const W = sh.reduce(function (a, v) { return a + v; }, 0) || 1;
+    items.forEach(function (x, i) {
+      const r = R * sh[i] / W, up = numOr_(x.unit_price) || 0, pp = numOr_(x.purchase_price);
+      rev += r; if (pp !== null && up > 0) { buy += r / (up * k) * pp; known++; }
+    });
+  } else items.forEach(function (x) {
     const q = numOr_(x.quantity) || 0, up = numOr_(x.unit_price) || 0, pp = numOr_(x.purchase_price);
     rev += q * up * (1 - cut); if (pp !== null) { buy += q * pp; known++; }
   });
