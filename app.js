@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 52;
+  var VER = 53;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -169,6 +169,13 @@
     '#fdc .rng .be{position:absolute;top:-4px;width:2px;height:38px;margin-left:-1px;background:var(--bad);border-radius:2px;pointer-events:none;transition:left .35s var(--e),opacity .35s}',
     '#fdc .scale{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut2);padding:0 4px}',
     '#fdc .bel{margin-top:14px;font-size:15px;color:var(--mut);min-height:22px}',
+    '#fdc .advc{margin-top:8px;font-size:14px;line-height:1.5}#fdc .advc:empty{display:none}#fdc .advc .lnkb{margin-left:6px}',
+    '#fdc .adv{display:inline-flex;align-items:center;gap:6px;font-weight:650;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--card)}#fdc .adv i{width:8px;height:8px;border-radius:50%;background:currentColor}',
+    '#fdc .adv.hi{background:var(--okb);color:var(--ok)}#fdc .adv.mid{background:var(--warnb);color:var(--warn)}#fdc .adv.lo{background:var(--badb);color:var(--bad)}',
+    '#fdc .pkadv{margin:10px 0 2px;font-size:14px;line-height:1.5}#fdc .pkadv .mut.sm{margin-top:3px}',
+    '#fdc .outb{margin:14px 0 0;padding:16px 18px;border-radius:20px;background:var(--card)}#fdc .outh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#fdc .outh .hst{margin:0}',
+    '#fdc .outf{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;align-items:flex-end}#fdc .outf label{display:flex;flex-direction:column;gap:4px}#fdc .outf label.wide{flex:1;min-width:220px}#fdc .outf small{color:var(--mut);font-size:12px}',
+    '#fdc .outf .cutbox{height:42px;font-size:20px;background:var(--sf)}#fdc .outf .cutbox input{width:64px;font-size:20px}#fdc .outb .hst button.on{background:var(--inv);color:var(--invt)}',
     '#fdc .bel b{color:var(--ink);font-weight:650}',
     '#fdc .tiles{display:grid;grid-template-columns:repeat(4,1fr) 1.4fr;gap:10px;margin-top:22px}',
     '#fdc .tile{position:relative;text-align:left;background:var(--card);border-radius:20px;padding:16px 16px 15px;min-width:0;transition:background .3s,transform .25s var(--e),box-shadow .3s;animation:fdc-up .6s var(--e) both}',
@@ -1733,6 +1740,7 @@
       var m = {}; (j.rows || []).forEach(function (r) { m[r.id] = r; });
       var was = JSON.stringify(Object.keys(S.arch || {}).sort()); S.arch = m;
       if (S.page === 'hist' && JSON.stringify(Object.keys(m).sort()) !== was) histView(true);
+      if (JSON.stringify(Object.keys(m).sort()) !== was) { S.adv = null; if (S.page === 'pick') pkView(true); else if (S.page === 'c' && S.cur) upd(); }
     }).catch(function () { /* пусто */ }).then(function () { S.archBusy = 0; S.archAt = Date.now(); });
   }
   function archRestore(k) {
@@ -2637,13 +2645,13 @@
       (d.info && d.info.src === 'ai' ? '' : '<button class="hbtn ai" data-ai>' + IC.ai + 'Разбор ИИ</button>') +
       '<button class="ib" data-sum title="Скопировать сводку для MAX">' + IC.cp + '</button>' +
       '<button class="ib" data-exp title="Скачать файл с моими ценами">' + IC.dl + '</button><button class="ib" data-del title="Удалить расчёт">' + IC.del + '</button></div>' +
-      kfHtml(d, dl) + wStripHtml(d) + stHtml(d) +
+      kfHtml(d, dl) + wStripHtml(d) + stHtml(d) + outHtml(d) +
       '<section class="panel" style="' + (quiet ? 'animation:none' : '') + '">' +
       '<div class="cutrow"><span class="l">Снижение на торгах</span><label class="cutbox"><input data-cutn inputmode="decimal" value="' + fnum(d.cut || 0, 1) + '">%</label>' +
       '<div class="quick">' + [0, 5, 10, 15, 20, 25, 30].map(function (v) { return '<button data-q="' + v + '">' + v + '%</button>'; }).join('') + '</div></div>' +
       '<div class="rng"><div class="tr"></div><div class="be" data-be></div><input type="range" min="0" max="50" step="0.5" value="' + Math.min(50, d.cut || 0) + '" data-cut aria-label="Снижение"></div>' +
       '<div class="scale"><span>0%</span><span>10%</span><span>20%</span><span>30%</span><span>40%</span><span>50%</span></div>' +
-      '<div class="bel" data-bel></div><div class="tgm" data-tgm></div>' +
+      '<div class="bel" data-bel></div><div class="advc" data-advc></div><div class="tgm" data-tgm></div>' +
       '<div class="tiles">' +
       '<label class="tile edit" title="Можно вписать цену, по которой готовы подписать контракт"><small>Цена контракта</small><div class="tin"><input data-price inputmode="decimal"><span>₽</span></div><em data-k1></em></label>' +
       '<button class="tile" data-t="tax"><small data-taxl>Налог</small><b data-v="tax"></b><em>с суммы контракта</em></button>' +
@@ -2681,7 +2689,7 @@
     $('[data-info]').onclick = function () { infoDlg(d); };
     $('[data-del]').onclick = function () { delDlg(d); };
     var aib = $('[data-ai]'); if (aib) aib.onclick = function () { aiStart(d); };
-    wStripBind(d);
+    wStripBind(d); outBind(d);
     $('[data-sum]').onclick = function () { copyText(sumText(d), 'Сводка скопирована — вставьте в MAX'); };
     $('[data-cpl]').onclick = function () { copyText(listText(d), 'Список товаров скопирован'); };
     $('[data-logi]').onclick = function (e) { e.preventDefault(); logiDlg(d); };
@@ -2843,6 +2851,8 @@
       bel.innerHTML = bePct <= 0 ? '<span class="neg">Убыток даже без снижения — закупка и логистика дороже контракта.</span>' :
         'Без убытка можно снижать до <b>' + fnum(Math.floor(bePct * 10) / 10, 1) + '%</b> · минимальная цена <b>' + rub(c.sum * (1 - bePct / 100)) + '</b>';
     } else bel.innerHTML = '<span>Не хватает закупочных цен у ' + c.miss + ' ' + plural(c.miss, 'позиции', 'позиций', 'позиций') + ' — порог без убытка появится, когда заполните все.</span>';
+    var ac = $('[data-advc]', M);
+    if (ac) { var ah = advCalcHtml(d, c); if (ac._h !== ah) { ac._h = ah; ac.innerHTML = ah; var ab = $('[data-advset]', ac); if (ab) ab.onclick = function () { if (S.setCut) S.setCut(Number(ab.getAttribute('data-advset'))); }; } }
     var tg = $('[data-tgm]', M), th = '';
     if (c.full && c.sum > 0) {
       th = '<span>Нужна маржа:</span>' + [5, 10, 15, 20].map(function (m) {
@@ -3213,6 +3223,199 @@
   function unb64u(s) { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
   function gzPack(obj) { return new Response(new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function (a) { return b64u(new Uint8Array(a)); }); }
   function gzUnpack(s) { return new Response(new Blob([unb64u(s)]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(JSON.parse); }
+  /* ───────── итоги торгов и подсказка по снижению (VER 53, Code.gs v14, 14.12.2026) ─────────
+   * Итог (d.out): {bid — наше снижение на торгах, %; wcut — снижение победителя, %; parts — участников; winner; at}.
+   * Ставится в расчёте блоком «Итог торгов» (outHtml/outBind) вместе со статусом «Заявка подана / Выиграли / Проиграли».
+   * Подсказка (advOf) собирается из трёх источников:
+   *   1) «Рынок» — завершённые закупки других (лист «Рынок», kind 't'): снижение победителя (mkK), участники, заказчик, способ, НМЦК;
+   *   2) наши итоги — расчёты с d.out (S.db) и архив на Диске (S.arch: статус, наше снижение, снижение победителя);
+   *   3) наш порог без убытка — для расчёта calc().be, для закупки из «Подборки» — временный расчёт по её позициям с нашими ценами (pkBe).
+   * Похожесть закупки: тот же заказчик (слова названия, номера должны совпасть) ×4, тот же способ ×1.6, НМЦК в пределах ×2 ×1.5.
+   * Итог: обычное снижение победителя (взвешенная медиана) и «с запасом» (75-й перцентиль), шанс 0–100 и совет, какое снижение дать. */
+  var ORG_W = ['государственное', 'муниципальное', 'бюджетное', 'автономное', 'казенное', 'казённое', 'учреждение', 'общеобразовательное', 'образовательное', 'дошкольное',
+    'здравоохранения', 'города', 'москвы', 'московской', 'области', 'федеральное', 'унитарное', 'предприятие', 'филиал', 'гбуз', 'гбу', 'гбоу', 'гау', 'мбоу', 'мбдоу', 'мадоу', 'маоу',
+    'гапоу', 'гбпоу', 'фгбу', 'фгбоу', 'фгау', 'гку', 'мку', 'мбу', 'мау', 'гуп', 'фгуп', 'ооо', 'имени', 'им', 'департамента', 'дзм', 'дтсзн', 'учреждения', 'общество', 'ограниченной', 'ответственностью'];
+  function cusTok(s) {
+    s = norm(s).replace(/ё/g, 'е').replace(/департамента здравоохранения города москвы/g, 'дзм');
+    var w = s.split(/[^а-яa-z0-9]+/).filter(function (x) { return x && (x.length >= 3 || /\d/.test(x)) && ORG_W.indexOf(x) < 0; });
+    return w;
+  }
+  function cusSame(a, b) {
+    if (!a || !b || !a.length || !b.length) return false;
+    var na = a.filter(function (x) { return /\d/.test(x); }), nb = b.filter(function (x) { return /\d/.test(x); });
+    if ((na.length || nb.length) && na.sort().join() !== nb.sort().join()) return false;
+    var A = {}; a.forEach(function (x) { A[x.slice(0, 6)] = 1; });
+    var hit = b.filter(function (x) { return A[x.slice(0, 6)]; }).length;
+    return hit / Math.max(a.length, b.length) >= 0.6;
+  }
+  function howOf(s) {
+    s = norm(s);
+    return /аукцион/.test(s) ? 'auc' : /котиров/.test(s) ? 'quo' : /конкурс/.test(s) ? 'con' : /запрос предлож/.test(s) ? 'req' : /единствен/.test(s) ? 'one' : '';
+  }
+  var HOW_N = { auc: 'аукцион', quo: 'котировки', con: 'конкурс', req: 'запрос предложений', one: 'у единственного' };
+  function dHow(d) {
+    var f = ((d.info && d.info.facts) || []).filter(function (x) { return /способ/i.test(x.k); })[0];
+    return howOf((d.method || '') + ' ' + (f ? f.v : '') + ' ' + String(d.title || '').split('·')[0]);
+  }
+  /* выборка: рынок (S.mk или строки «Рынка», пришедшие с подборкой) + наши итоги */
+  function advBase() {
+    var mkT = (S.mk && S.mk.t) || S.mkT || {};
+    var stamp = Object.keys(mkT).length + '|' + Object.keys(S.arch || {}).length + '|' + Object.keys(S.db).length;
+    if (S.adv && S.adv.stamp === stamp) return S.adv;
+    var L = [];
+    Object.keys(mkT).forEach(function (id) {
+      var t = mkT[id], k = mkK(t); if (!k) return;
+      L.push({ id: id, cut: Math.max(0, (1 - k) * 100), how: howOf(t.how + ' ' + t.title), nm: num(t.nmck) || 0, parts: num(t.parts), ck: cusTok(t.cus), src: 'mk' });
+    });
+    var own = {};
+    var addOwn = function (id, o) { if (!o || own[id]) return; o.id = id; own[id] = o; };
+    Object.keys(S.db).forEach(function (id) {
+      var d = S.db[id], o = d.out || {};
+      if (d.status !== 'won' && d.status !== 'lost') return;
+      addOwn(id, { r: d.status, bid: num(o.bid), wcut: num(o.wcut), parts: num(o.parts), ck: cusTok(d.customer), how: dHow(d), nm: num(d.nmck) || 0, t: d.title });
+    });
+    Object.keys(S.arch || {}).forEach(function (id) {
+      var a = S.arch[id], r = a.status === 'Выиграли' ? 'won' : a.status === 'Проиграли' ? 'lost' : '';
+      if (!r || own[id]) return;
+      addOwn(id, { r: r, bid: num(a.bid), wcut: num(a.wcut), parts: num(a.parts), ck: cusTok(a.customer), how: howOf(a.method + ' ' + String(a.title || '').split('·')[0]), nm: num(a.nmck) || 0, t: a.title });
+    });
+    Object.keys(own).forEach(function (id) {
+      var o = own[id], w = o.r === 'won' ? (o.bid !== null ? o.bid : o.wcut) : o.wcut;
+      if (w !== null && w !== undefined && !L.some(function (x) { return x.id === id; })) L.push({ id: id, cut: w, how: o.how, nm: o.nm, parts: o.parts, ck: o.ck, src: 'own' });
+    });
+    S.adv = { stamp: stamp, L: L, own: own };
+    return S.adv;
+  }
+  function wq(arr, q) { /* взвешенный перцентиль: arr [[значение, вес]] */
+    arr = arr.slice().sort(function (a, b) { return a[0] - b[0]; });
+    var tot = arr.reduce(function (s, x) { return s + x[1]; }, 0), acc = 0;
+    for (var i = 0; i < arr.length; i++) { acc += arr[i][1]; if (acc >= tot * q) return arr[i][0]; }
+    return arr.length ? arr[arr.length - 1][0] : null;
+  }
+  /* t: {id, cus, how, nm, be (наш порог без убытка, % или null)} */
+  function advOf(t) {
+    var B = advBase(), ck = cusTok(t.cus), smp = [], sameC = [], parts = [];
+    B.L.forEach(function (x) {
+      if (x.id === t.id) return;
+      var w = 1, sc = cusSame(ck, x.ck);
+      if (sc) w *= 4;
+      if (t.how && x.how) w *= t.how === x.how ? 1.6 : 0.6;
+      if (t.nm && x.nm) { var r = x.nm / t.nm; w *= r >= 0.5 && r <= 2 ? 1.5 : r >= 0.2 && r <= 5 ? 1 : 0.5; }
+      smp.push([x.cut, w]); if (sc) sameC.push(x.cut);
+      if (x.parts !== null && x.parts !== undefined && x.parts > 0) parts.push([x.parts, w]);
+    });
+    var ownC = Object.keys(B.own).map(function (id) { return B.own[id]; }).filter(function (o) { return o.id !== t.id && cusSame(ck, o.ck); });
+    var o = { n: smp.length, nC: sameC.length, own: ownC };
+    if (smp.length >= 5) { o.med = wq(smp, 0.5); o.hi = wq(smp, 0.75); }
+    if (sameC.length) o.cMed = wq(sameC.map(function (x) { return [x, 1]; }), 0.5);
+    if (parts.length >= 3) o.parts = wq(parts, 0.5);
+    /* на сколько мы проигрывали этому заказчику: снижение победителя − наше */
+    var gaps = ownC.filter(function (x) { return x.r === 'lost' && x.bid !== null && x.wcut !== null; }).map(function (x) { return x.wcut - x.bid; });
+    if (gaps.length) o.gap = gaps.reduce(function (s, x) { return s + x; }, 0) / gaps.length;
+    var target = o.cMed !== undefined && sameC.length >= 2 ? Math.max(o.cMed, o.med || 0) : o.hi;
+    if (target !== undefined && target !== null) target = Math.round(Math.min(60, target + (o.gap > 0 ? Math.min(o.gap, 5) / 2 : 0)) * 2) / 2;
+    o.target = target;
+    var be = t.be;
+    if (be !== null && be !== undefined && target !== undefined && target !== null) {
+      o.room = be - target;
+      var sc = 50 + o.room * 4;
+      if (o.parts !== undefined) sc += o.parts <= 2 ? 10 : o.parts >= 6 ? -10 : 0;
+      ownC.forEach(function (x) { sc += x.r === 'won' ? 8 : -3; });
+      o.score = Math.max(0, Math.min(100, Math.round(sc)));
+      o.lvl = o.score >= 65 ? 'hi' : o.score >= 40 ? 'mid' : 'lo';
+      /* совет: если запас большой — можно дать больше обычного (ближе к своему порогу, но с маржой); если порога не хватает — честно сказать */
+      o.rec = o.room >= 3 ? Math.round(Math.min(be - 2, target + Math.min(o.room / 2, 5)) * 2) / 2 : o.room >= 0 ? Math.round(Math.max(0, Math.min(be - 0.5, target)) * 2) / 2 : null;
+    }
+    return o;
+  }
+  function advLine(o, be) {
+    if (!o || (!o.n && !o.own.length)) return '';
+    var P = [];
+    if (o.med !== undefined) P.push('обычно выигрывают на <b>−' + fnum(o.med, 1) + '%</b>' + (o.hi !== undefined ? ', с запасом — <b>−' + fnum(o.hi, 1) + '%</b>' : '') + ' <span class="mut">(' + o.n + ' ' + plural(o.n, 'закупка', 'закупки', 'закупок') + ' на рынке)</span>');
+    if (o.nC) P.push('у этого заказчика — <b>−' + fnum(o.cMed, 1) + '%</b> <span class="mut">(' + o.nC + ')</span>');
+    if (o.parts !== undefined) P.push('участников обычно ' + fnum(o.parts, 0));
+    if (o.own.length) { var w = o.own.filter(function (x) { return x.r === 'won'; }).length; P.push('ваши итоги у заказчика: побед ' + w + ', поражений ' + (o.own.length - w)); }
+    if (o.gap > 0) P.push('в прошлый раз не хватило ≈ ' + fnum(o.gap, 1) + '%');
+    if (be !== null && be !== undefined) P.push('вам без убытка до <b>−' + fnum(Math.floor(be * 10) / 10, 1) + '%</b>');
+    return P.join(' · ');
+  }
+  var ADV_L = { hi: 'Шанс высокий', mid: 'Шанс средний', lo: 'Шанс низкий' };
+  function advVerdict(o) {
+    if (!o || o.score === undefined) return '';
+    var t = o.rec !== null && o.rec !== undefined ? (o.room >= 3 ? 'Можно дать больше обычного: советуем −' + fnum(o.rec, 1) + '%' : 'Советуем −' + fnum(o.rec, 1) + '%') : 'Чтобы выиграть, нужно снижение больше вашего порога без убытка';
+    return '<span class="adv ' + o.lvl + '"><i></i>' + ADV_L[o.lvl] + '</span> <b>' + t + '</b>';
+  }
+  /* порог без убытка для закупки из «Подборки»: временный расчёт по её позициям с нашими ценами (как «В расчёт», но без сохранения) */
+  function pkBe(r) {
+    if (!S.idx.length || !r.items || !r.items.length) return null;
+    var key = r.id + '|' + S.idx.length; S.pkBeC = S.pkBeC || {};
+    if (S.pkBeC[key] !== undefined) return S.pkBeC[key];
+    var v = null;
+    try {
+      var d = normalize(pkContract(r)); d.cut = 0; fill(d);
+      var c = calc(d), sumK = 0, costK = 0;
+      d.items.forEach(function (it, i) { if (it.purchase_price !== null && it.purchase_price !== undefined) { sumK += c.lines[i].base; costK += it.quantity * it.purchase_price; } });
+      /* хватает, если цены есть у позиций на ≥ 60% суммы; остальное считаем с той же наценкой */
+      if (c.sum > 0 && sumK / c.sum >= 0.6) v = (1 - costK / ((1 - c.tax) * sumK)) * 100;
+      if (v !== null) v = { be: Math.round(v * 10) / 10, cov: Math.round(sumK / c.sum * 100) };
+    } catch (e) { v = null; }
+    S.pkBeC[key] = v; return v;
+  }
+  function pkAdv(r) {
+    var b = pkBe(r);
+    var o = advOf({ id: r.id, cus: r.c, how: howOf((r.how || '') + ' ' + (r.type || '')), nm: num(r.nmck) || 0, be: b ? b.be : null });
+    o.beCov = b ? b.cov : null; o.be = b ? b.be : null;
+    return o;
+  }
+  /* блок «Итог торгов» в расчёте */
+  function outShow(d) { var dl = deadline(d.deadline); return d.status === 'go' || d.status === 'sent' || d.status === 'won' || d.status === 'lost' || (dl && dl.left < 0); }
+  function outHtml(d) {
+    if (!outShow(d)) return '<div data-out hidden></div>';
+    var o = d.out || {}, w = S.win && S.win[d.number], wc = null;
+    if (w && num(w.price) && num(w.nmck)) wc = Math.round((1 - num(w.price) / num(w.nmck)) * 1000) / 10;
+    var b = function (k, t) { return '<button data-os="' + k + '" class="' + k + (d.status === k ? ' on' : '') + '">' + t + '</button>'; };
+    var lost = d.status === 'lost', won = d.status === 'won';
+    return '<div class="outb" data-out><div class="outh"><b>Итог торгов</b><div class="hst">' + b('sent', 'Заявка подана') + b('won', 'Выиграли') + b('lost', 'Проиграли') + b('skip', 'Не подавали') + '</div></div>' +
+      '<div class="outf">' +
+      '<label><small>Наше снижение на торгах</small><span class="cutbox"><input data-ob inputmode="decimal" placeholder="' + fnum(d.cut || 0, 1) + '" value="' + (o.bid !== undefined && o.bid !== null ? fnum(o.bid, 1) : '') + '">%</span></label>' +
+      (won ? '' : '<label><small>Победитель снизил</small><span class="cutbox"><input data-ow inputmode="decimal" placeholder="' + (wc !== null ? fnum(wc, 1) : '') + '" value="' + (o.wcut !== undefined && o.wcut !== null ? fnum(o.wcut, 1) : '') + '">%</span></label>') +
+      '<label><small>Участников</small><span class="cutbox"><input data-op inputmode="numeric" value="' + (o.parts ? o.parts : '') + '"></span></label>' +
+      (lost ? '<label class="wide"><small>Кто выиграл</small><input class="inp" data-ow2 placeholder="' + esc(w && w.winner || 'Название или ИНН') + '" value="' + esc(o.winner || '') + '"></label>' : '') +
+      '</div><p class="mut sm" style="margin:8px 0 0">Итоги копятся в архиве — по ним сайт подсказывает снижение и шанс в «Подборке».' + (wc !== null && (o.wcut === undefined || o.wcut === null) && !won ? ' По данным ЕИС победитель снизил на ' + fnum(wc, 1) + '%.' : '') + '</p></div>';
+  }
+  function outBind(d) {
+    var box = $('[data-out]'); if (!box || box.hidden) return;
+    var save = function () { d.out = d.out || {}; d.out.at = nowIso(); touchSoon(d); };
+    $$('[data-os]', box).forEach(function (x) {
+      x.onclick = function () {
+        var k = x.getAttribute('data-os'); d.status = d.status === k ? '' : k; if (d.status) delete d.fresh;
+        d.out = d.out || {};
+        if ((k === 'won' || k === 'lost' || k === 'sent') && (d.out.bid === undefined || d.out.bid === null)) d.out.bid = d.cut || 0;
+        if (k === 'won') { d.out.wcut = d.out.bid; d.out.winner = 'мы'; }
+        if (k === 'lost') { var w = S.win && S.win[d.number]; if ((d.out.wcut === undefined || d.out.wcut === null) && w && num(w.price) && num(w.nmck)) d.out.wcut = Math.round((1 - num(w.price) / num(w.nmck)) * 1000) / 10; if (!d.out.winner && w && w.winner) d.out.winner = w.winner; if (d.out.winner === 'мы') d.out.winner = ''; }
+        d.out.at = nowIso(); touch(d); S.adv = null;
+        toast(d.status ? 'Статус: ' + ST_K[d.status] : 'Статус снят');
+        view(d.number, true);
+      };
+    });
+    var bi = $('[data-ob]', box), wi = $('[data-ow]', box), pi = $('[data-op]', box), wn = $('[data-ow2]', box);
+    if (bi) bi.oninput = function () { d.out = d.out || {}; d.out.bid = num(bi.value); if (d.status === 'won') d.out.wcut = d.out.bid; save(); };
+    if (wi) wi.oninput = function () { d.out = d.out || {}; d.out.wcut = num(wi.value); save(); };
+    if (pi) pi.oninput = function () { d.out = d.out || {}; d.out.parts = num(pi.value); save(); };
+    if (wn) wn.oninput = function () { d.out = d.out || {}; d.out.winner = wn.value.slice(0, 200); save(); };
+  }
+  /* подсказка в расчёте — под порогом без убытка */
+  function advCalcHtml(d, c) {
+    if (connected() && !S.archAt) archLoad();
+    if (!S.mk && !S.mkT && connected() && !S.mkBusy) { S.mkBusy = 1; mkLoad().then(function () { S.mkBusy = 0; S.adv = null; if (S.cur === d.number) upd(); }); }
+    var be = c.full && c.be !== null ? c.be * 100 : null;
+    var o = advOf({ id: d.number, cus: d.customer, how: dHow(d), nm: num(d.nmck) || 0, be: be });
+    var line = advLine(o, null); if (!line) return '';
+    var v = advVerdict(o);
+    var set = o.rec !== null && o.rec !== undefined ? o.rec : o.target;
+    return (v ? v + ' ' : '') + (set !== null && set !== undefined && Math.abs(set - (d.cut || 0)) >= 0.5 ? '<button class="lnkb" data-advset="' + set + '">поставить −' + fnum(set, 1) + '%</button>' : '') + '<div class="mut sm">' + line + '</div>';
+  }
+
   function pkNorm(r) {
     var its = (r.items || []).map(function (x) { return [x[0], x[1], x[2], x[3], x[4], ourGrp(x[0]) || '']; });
     var sm = function (x) { return num(x[4]) || (num(x[1]) || 0) * (num(x[3]) || 0); };
@@ -3234,8 +3437,13 @@
     S.pkErr = '';
     return api('mklist').then(function (j) {
       var T = {};
-      (j.rows || []).forEach(function (r) { if (r.kind === 'p' && r.data && r.data.id) T[r.data.id] = Object.assign(pkNorm(r.data), { my: r.my || '', note: r.note || '', _key: r.key }); });
-      S.pk = { t: T, at: Date.now() }; navSync();
+      var MT = {};
+      (j.rows || []).forEach(function (r) {
+        if (r.kind === 'p' && r.data && r.data.id) T[r.data.id] = Object.assign(pkNorm(r.data), { my: r.my || '', note: r.note || '', _key: r.key });
+        if (r.kind === 't' && r.data && r.data.id) { var t0 = mkNorm(r.data); if (!t0.skip) MT[t0.id] = t0; }
+      });
+      if (!S.mk) S.mkT = MT;
+      S.pk = { t: T, at: Date.now() }; S.adv = null; navSync(); archLoad();
       if (S.page === 'pick') pkView(true);
       if (show) toast('Обновлено');
     }).catch(function (e) { S.pkErr = e.message === 'Неизвестная команда' ? 'old' : e.message; if (S.page === 'pick') pkView(true); });
@@ -3290,7 +3498,7 @@
   function pkLaw(r) { return r.law === '44' || r.law === '223' ? r.law + '-ФЗ' : r.law === 'ком' ? 'коммерческая' : r.law === 'малая' ? 'малая закупка' : r.law || ''; }
   function pkView(quiet) {
     var main = $('#fdc-main'); if (!main) return; S.cur = null;
-    var f = S.pkf === undefined ? 'new' : S.pkf, q = norm(S.pkq || ''), so = S.pks || 'dl', minS = S.pkm === undefined ? 20 : S.pkm;
+    var f = S.pkf === undefined ? 'new' : S.pkf, q = norm(S.pkq || ''), so = S.pks || 'ch', minS = S.pkm === undefined ? 20 : S.pkm;
     var T = S.pk ? Object.keys(S.pk.t).map(function (k) { return S.pk.t[k]; }) : [];
     var live = T.filter(function (r) { return r.left === null || r.left > 0 || r.my === 'Беру'; });
     var fit = function (r) { return pkOur(r) && (minS <= 0 || r.share === null || (num(r.share) || 0) >= minS || (num(r.ourSum) || 0) >= 300000); };
@@ -3310,9 +3518,9 @@
       var chip = function (k, t, n) { return '<button data-pkf="' + esc(k) + '" class="' + (f === k ? 'on' : '') + (k === 'new' && n ? ' nw' : '') + '">' + t + '<b>' + n + '</b></button>'; };
       var list = base.filter(function (r) { return f === 'all' ? true : f === 'new' ? !r.my : r.my === f; })
         .filter(function (r) { return !q || norm([r.t, r.c, r.id, r.place, (r.items || []).map(function (x) { return x[0]; }).join(' ')].join(' ')).indexOf(q) >= 0; })
-        .sort(function (a, b) { return so === 'new' ? String(b.found || '').localeCompare(String(a.found || '')) || dIso(b.pub).localeCompare(dIso(a.pub)) : so === 'our' ? (num(b.ourSum) || 0) - (num(a.ourSum) || 0) : so === 'share' ? (num(b.share) || 0) - (num(a.share) || 0) : so === 'nmck' ? (num(b.nmck) || 0) - (num(a.nmck) || 0) : (a.left === null ? 1e9 : a.left) - (b.left === null ? 1e9 : b.left); });
+        .sort(function (a, b) { if (so === 'ch') { var sa = pkAdvC(a), sb = pkAdvC(b); return (sb.score === undefined ? -1 : sb.score) - (sa.score === undefined ? -1 : sa.score) || (num(b.ourSum) || 0) - (num(a.ourSum) || 0); } return so === 'new' ? String(b.found || '').localeCompare(String(a.found || '')) || dIso(b.pub).localeCompare(dIso(a.pub)) : so === 'our' ? (num(b.ourSum) || 0) - (num(a.ourSum) || 0) : so === 'share' ? (num(b.share) || 0) - (num(a.share) || 0) : so === 'nmck' ? (num(b.nmck) || 0) - (num(a.nmck) || 0) : (a.left === null ? 1e9 : a.left) - (b.left === null ? 1e9 : b.left); });
       S.pkLim = S.pkLim || 50;
-      var sel = '<label class="mksort"><small>Порядок</small><select class="inp" data-pks>' + [['dl', 'Скоро конец подачи'], ['new', 'Свежие'], ['our', 'Больше наших позиций'], ['share', 'Больше доля наших'], ['nmck', 'Больше НМЦК']].map(function (o) { return '<option value="' + o[0] + '"' + (so === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
+      var sel = '<label class="mksort"><small>Порядок</small><select class="inp" data-pks>' + [['ch', 'Больше шансов выиграть'], ['dl', 'Скоро конец подачи'], ['new', 'Свежие'], ['our', 'Больше наших позиций'], ['share', 'Больше доля наших'], ['nmck', 'Больше НМЦК']].map(function (o) { return '<option value="' + o[0] + '"' + (so === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
       var ms = '<label class="mksort"><small>Наших позиций</small><select class="inp" data-pkm>' + [[20, 'от 20% закупки'], [50, 'от 50% закупки'], [0, 'хоть одна']].map(function (o) { return '<option value="' + o[0] + '"' + (minS === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
       body = rcv + '<div class="hst">' + chip('new', 'Новые', cnt.new) + chip('Беру', 'Беру', cnt['Беру']) + chip('Думаю', 'Думаю', cnt['Думаю']) + chip('Не интересно', 'Не интересно', cnt['Не интересно']) + chip('all', 'Все', cnt.all) + '</div>' +
         '<div class="mkbar">' + ms + sel + '</div>' +
@@ -3335,6 +3543,12 @@
     Object.assign(r, p); navSync(); if (S.page === 'pick') pkView(true);
     return api('mkset', { key: r._key || 'p:' + r.id, patch: p }).catch(function () { toast('Не сохранилось — проверьте связь'); });
   }
+  function pkAdvC(r) { S.pkAC = S.pkAC || {}; var k = r.id + '|' + (S.adv ? S.adv.stamp : '') + '|' + S.idx.length; if (!S.pkAC[k]) S.pkAC[k] = pkAdv(r); return S.pkAC[k]; }
+  function pkAdvHtml(r) {
+    var o = pkAdvC(r), line = advLine(o, o.be);
+    if (!line) return '';
+    return '<div class="pkadv">' + (advVerdict(o) || (o.be === null ? '<span class="mut">Порог без убытка не посчитан — у позиций нет наших цен.</span>' : '')) + '<div class="mut sm">' + line + (o.beCov !== null && o.beCov < 100 ? ' <span class="mut">(наши цены есть у ' + o.beCov + '% суммы)</span>' : '') + '</div></div>';
+  }
   function pkGrp(r) { return (r.grp || []).map(function (g) { return '<span class="pill veg">' + esc(OUR_G[g] || g) + '</span>'; }).join(''); }
   function pkRow(r, i) {
     return '<div class="mkc" data-pkt="' + esc(r.id) + '" role="button" tabindex="0" style="animation-delay:' + Math.min((i || 0) * 15, 300) + 'ms">' +
@@ -3343,6 +3557,7 @@
       '<div class="mkn"><span><small>НМЦК</small><b>' + (r.nmck ? rub(r.nmck) : '—') + '</b></span>' +
       '<span><small>Наши позиции</small><b class="pos">' + (r.items && r.items.length ? (r.noSum ? '≈ ' : '') + rub(num(r.ourSum) || 0) + ' <em>' + fnum(num(r.share) || 0, 0) + '%</em>' : 'состав не указан') + '</b></span>' +
       '<span><small>Подача до</small><b>' + esc(pkDl(r) || '—') + '</b></span></div>' +
+      pkAdvHtml(r) +
       '<div class="pkf">' + pkLeft(r) + pkGrp(r) + '<span class="sp"></span>' + PKW.map(function (m) { return '<button class="pkb' + (r.my === m[0] ? ' on' : '') + '" data-pkmy="' + esc(m[0]) + '" data-pkid="' + esc(r.id) + '">' + m[1] + '</button>'; }).join('') + '</div></div>';
   }
   function pkContract(r) {
@@ -3416,7 +3631,7 @@
         if (r.kind === 't' && r.data && r.data.id) { var t0 = mkNorm(r.data); if (!t0.skip) T[t0.id] = t0; }
         if (r.kind === 'c' && r.inn) C[r.inn] = Object.assign({}, r.data || {}, { inn: r.inn, name: r.name || (r.data || {}).name, my: r.my || '', note: r.note || '', _key: r.key });
       });
-      S.mk = { t: T, c: C, at: Date.now() };
+      S.mk = { t: T, c: C, at: Date.now() }; S.adv = null;
       if (S.page === 'mk') mkView(true);
       if (show) toast('Обновлено');
     }).catch(function (e) { S.mkErr = e.message === 'Неизвестная команда' ? 'old' : e.message; if (S.page === 'mk') mkView(true); });
