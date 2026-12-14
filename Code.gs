@@ -9,7 +9,7 @@
  * Все ключи и пароль лежат в листе «Настройки» этой таблицы — в коде их нет.
  * Обновлять код можно целиком: настройки и контракты при этом не теряются.
  */
-const CODE_VER = 12;
+const CODE_VER = 13;
 
 const SH_SET = 'Настройки';
 const SH_CON = 'Контракты';
@@ -1120,6 +1120,9 @@ function api_(p) {
       case 'clist': return calcList_();
       case 'cput': return calcPut_(p.id, p.data);
       case 'cdel': return calcDel_(p.id);
+      case 'alist': return archList_();
+      case 'aget': return archGet_(p.id);
+      case 'afill': return archFill_();
       case 'inbox': return inbox_();
       case 'inboxDone': return inboxDone_(p.id, p.ok, p.err);
       case 'wlist': return wList_();
@@ -1187,15 +1190,150 @@ function calcPut_(id, data) {
     const r = row ? row._r : sh.getLastRow() + 1;
     sh.getRange(r, 1, 1, CALC_COLS.length).setNumberFormat('@').setValues(vals);
   } finally { lock.releaseLock(); }
+  if (id.indexOf('__') !== 0) { try { archPut_(id, d, false); } catch (e) { /* архив не должен мешать сохранению */ } }
   return { ok: true };
 }
 function calcDel_(id) {
+  let data = '';
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     const sh = calcSheet_(), row = calcRows_(sh).filter(function (r) { return r.id === String(id); })[0];
-    if (row) sh.deleteRow(row._r);
+    if (row) { data = row.data; sh.deleteRow(row._r); }
   } finally { lock.releaseLock(); }
+  /* (v13) удалённый расчёт — в архив на Диске, в подпапку «Удалённые» (после снятия блокировки: archPut_ берёт свою) */
+  if (String(id).indexOf('__') !== 0) { try { let d = null; try { d = data ? JSON.parse(data) : null; } catch (e) { /* пусто */ } archPut_(String(id), d, true); } catch (e) { /* пусто */ } }
   return { ok: true };
+}
+
+/* ───────── архив всех расчётов на Google Диске (v13, 14.12.2026) ─────────
+ * Каждый расчёт при сохранении пишется файлом «<номер>.json» в папку «Контракты ФД — все расчёты»
+ * (тот же формат, что и в листе «Калькулятор», — его можно загрузить на сайт как обычный файл).
+ * Удалённый с сайта расчёт (вручную или сам, после срока) не стирается, а уходит в подпапку «Удалённые».
+ * Оглавление — лист «Архив расчётов» (для статистики): номер, название, заказчик, НМЦК, срок, статус, прибыль и т. д. */
+const ARCH_NAME = 'Контракты ФД — все расчёты', ARCH_DEL = 'Удалённые', SH_ARCH = 'Архив расчётов';
+const ARCH_COLS = ['Номер закупки', 'Название', 'Заказчик', 'НМЦК', 'Подача до', 'Статус', 'Снижение, %', 'Позиций', 'Позиций с ценой', 'Выручка после снижения', 'Закупка', 'Прибыль', 'Маржа, %', 'Заметка', 'Добавлен', 'Изменён', 'Удалён с сайта', 'Файл', 'id файла'];
+const ARCH_ST = { think: 'Думаем', go: 'Участвуем', sent: 'Заявка подана', won: 'Выиграли', lost: 'Проиграли', skip: 'Не участвуем' };
+function archFolder_() {
+  const p = PropertiesService.getScriptProperties(), id = p.getProperty('ARCH_FOLDER');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) { /* создадим заново */ } }
+  const it = DriveApp.getFoldersByName(ARCH_NAME); let f = null;
+  while (it.hasNext()) { const x = it.next(); if (!x.isTrashed()) { f = x; break; } }
+  if (!f) f = DriveApp.createFolder(ARCH_NAME);
+  p.setProperty('ARCH_FOLDER', f.getId());
+  return f;
+}
+function archDelFolder_() {
+  const fo = archFolder_(), it = fo.getFoldersByName(ARCH_DEL);
+  return it.hasNext() ? it.next() : fo.createFolder(ARCH_DEL);
+}
+function archSheet_() {
+  const ss = ss_(); let sh = ss.getSheetByName(SH_ARCH);
+  if (!sh) {
+    sh = ss.insertSheet(SH_ARCH);
+    sh.getRange(1, 1, 1, ARCH_COLS.length).setValues([ARCH_COLS]).setFontWeight('bold');
+    sh.setFrozenRows(1); sh.setColumnWidth(2, 360); sh.setColumnWidth(3, 260);
+  }
+  return sh;
+}
+function archRows_(sh) {
+  const n = sh.getLastRow(); if (n < 2) return [];
+  return sh.getRange(2, 1, n - 1, ARCH_COLS.length).getDisplayValues().map(function (r, i) {
+    return { _r: i + 2, id: String(r[0]).trim(), title: r[1], customer: r[2], deadline: r[4], status: r[5], profit: r[11], margin: r[12], updated: r[15], deleted: r[16], fid: r[18] };
+  }).filter(function (r) { return r.id; });
+}
+/* цифры расчёта для оглавления — как на сайте: выручка × (1 − снижение) − налог − закупка − логистика */
+function archNums_(d) {
+  const items = (d && d.items) || [], cut = (numOr_(d && d.cut) || 0) / 100, tax = (numOr_(d && d.tax_percent) === null ? 8 : numOr_(d.tax_percent)) / 100;
+  let rev = 0, buy = 0, known = 0;
+  items.forEach(function (x) {
+    const q = numOr_(x.quantity) || 0, up = numOr_(x.unit_price) || 0, pp = numOr_(x.purchase_price);
+    rev += q * up * (1 - cut); if (pp !== null) { buy += q * pp; known++; }
+  });
+  const logi = numOr_(d && d.logistics) || 0, full = items.length && known === items.length;
+  const profit = full ? rev - rev * tax - buy - logi : null;
+  return { n: items.length, known: known, rev: Math.round(rev), buy: full ? Math.round(buy) : '', profit: profit === null ? '' : Math.round(profit), margin: profit === null || !rev ? '' : Math.round(profit / rev * 1000) / 10 };
+}
+function archPut_(id, d, deleted) {
+  id = String(id || '').trim(); if (!id) return;
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = archSheet_(), row = archRows_(sh).filter(function (r) { return r.id === id; })[0];
+    const fo = archFolder_(), del = archDelFolder_(), target = deleted ? del : fo;
+    let f = null;
+    if (row && row.fid) { try { f = DriveApp.getFileById(row.fid); if (f.isTrashed()) f = null; } catch (e) { f = null; } }
+    if (!f) { [fo, del].forEach(function (x) { if (f) return; const it = x.getFilesByName(id + '.json'); if (it.hasNext()) f = it.next(); }); }
+    if (d && Array.isArray(d.items)) {
+      const s = JSON.stringify(d, null, 1);
+      if (f) f.setContent(s); else f = target.createFile(id + '.json', s, 'application/json');
+      try { f.setDescription(String(d.title || '').slice(0, 900)); } catch (e) { /* пусто */ }
+    }
+    if (!f) return;
+    const par = f.getParents(), cur = par.hasNext() ? par.next().getId() : '';
+    if (cur !== target.getId()) f.moveTo(target);
+    const old = row || {};
+    const dd = d || {}, m = d ? archNums_(d) : null;
+    const vals = [id, String(dd.title || old.title || '').slice(0, 300), String(dd.customer || old.customer || '').slice(0, 300), numOr_(dd.nmck) === null ? '' : numOr_(dd.nmck),
+      String(dd.deadline || old.deadline || ''), ARCH_ST[dd.status] || dd.status || old.status || '', numOr_(dd.cut) === null ? '' : numOr_(dd.cut),
+      m ? m.n : '', m ? m.known : '', m ? m.rev : '', m ? m.buy : '', m ? m.profit : '', m ? m.margin : '', String(dd.note || '').slice(0, 500),
+      String(dd.added || ''), String(dd.updated || now_()), deleted ? now_() : '', f.getUrl(), f.getId()];
+    if (row && !d) { /* только перенос в «Удалённые» — цифры не трогаем */
+      sh.getRange(row._r, 17, 1, 3).setValues([[deleted ? now_() : '', f.getUrl(), f.getId()]]);
+      return;
+    }
+    const r = row ? row._r : sh.getLastRow() + 1;
+    sh.getRange(r, 1, 1, ARCH_COLS.length).setValues([vals]);
+    sh.getRange(r, 1).setNumberFormat('@').setValue(id);
+  } finally { lock.releaseLock(); }
+}
+/* список архива для сайта (вкладка «История» — кнопка «Вернуть») */
+function archList_() {
+  return { ok: true, ver: CODE_VER, rows: archRows_(archSheet_()).map(function (r) { return { id: r.id, title: r.title, customer: r.customer, deadline: r.deadline, status: r.status, profit: r.profit, margin: r.margin, updated: r.updated, deleted: r.deleted }; }) };
+}
+function archGet_(id) {
+  id = String(id || '').trim();
+  const row = archRows_(archSheet_()).filter(function (r) { return r.id === id; })[0];
+  let f = null;
+  if (row && row.fid) { try { f = DriveApp.getFileById(row.fid); } catch (e) { f = null; } }
+  if (!f) [archFolder_(), archDelFolder_()].forEach(function (x) { if (f) return; const it = x.getFilesByName(id + '.json'); if (it.hasNext()) f = it.next(); });
+  if (!f) return { ok: false, err: 'В архиве нет расчёта ' + id };
+  return { ok: true, id: id, data: f.getBlob().getDataAsString('UTF-8') };
+}
+/* разовое наполнение архива: все расчёты из листа «Калькулятор» + старые файлы из «Контракты ФД — от Claude» (их на сайте уже нет —
+ * идут в «Удалённые», это исходные файлы без моих цен). Делает понемногу (до 4 минут за вызов), сайт вызывает, пока left > 0. */
+function archFill_() {
+  const P = PropertiesService.getScriptProperties();
+  if (P.getProperty('ARCH_FILLED') === '1') return { ok: true, left: 0 };
+  const t0 = Date.now(), have = {};
+  archRows_(archSheet_()).forEach(function (r) { have[r.id] = 1; });
+  const rows = calcRows_(calcSheet_()).filter(function (r) { return r.id.indexOf('__') !== 0; }), inCalc = {};
+  let left = 0;
+  rows.forEach(function (r) {
+    inCalc[r.id] = 1; if (have[r.id]) return;
+    if (Date.now() - t0 > 240000) { left++; return; }
+    let d = null; try { d = JSON.parse(r.data); } catch (e) { return; }
+    archPut_(r.id, d, false); have[r.id] = 1;
+  });
+  const it = DriveApp.getFoldersByName(INBOX_NAME);
+  while (it.hasNext()) {
+    const fo = it.next(); if (fo.isTrashed()) continue;
+    const subs = fo.getFoldersByName('Загружено');
+    while (subs.hasNext()) {
+      const fs = subs.next().getFiles();
+      while (fs.hasNext()) {
+        const f = fs.next();
+        if (f.isTrashed() || !/\.json$/i.test(f.getName()) || f.getSize() > 3e6) continue;
+        if (Date.now() - t0 > 240000) { left++; continue; }
+        let d = null; try { d = JSON.parse(f.getBlob().getDataAsString('UTF-8')); } catch (e) { continue; }
+        const id = d && String(d.number || '').trim();
+        if (!id || have[id] || inCalc[id] || !Array.isArray(d.items)) continue;
+        d.updated = d.updated || Utilities.formatDate(f.getLastUpdated(), TZ, "yyyy-MM-dd'T'HH:mm:ss");
+        d.added = d.added || Utilities.formatDate(f.getDateCreated(), TZ, "yyyy-MM-dd'T'HH:mm:ss");
+        archPut_(id, d, true); have[id] = 1;
+      }
+    }
+  }
+  if (!left) P.setProperty('ARCH_FILLED', '1');
+  return { ok: true, left: left };
 }
 
 function pub_(r) {
