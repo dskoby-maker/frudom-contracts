@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 58;
+  var VER = 59;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -311,6 +311,15 @@
     '#fdc .umr .mi{width:56px;height:32px;text-align:right}#fdc .umw{margin-top:10px;font-size:13px;opacity:.9}#fdc .umw.neg{color:var(--bad);font-weight:600}',
     '#fdc .pkcalc{display:flex;flex-direction:column;gap:6px;padding:22px 20px;border-radius:20px;background:var(--card);margin-top:6px}',
     '#fdc .pkcalc i{display:block;height:6px;border-radius:3px;background:var(--fld);overflow:hidden;margin-top:8px}#fdc .pkcalc u{display:block;height:100%;background:var(--inv);border-radius:3px;transition:width .2s}',
+    '#fdc .wdock{position:fixed;left:16px;bottom:24px;z-index:60;display:flex;flex-direction:column;gap:8px;max-width:min(340px,calc(100vw - 32px))}',
+    '#fdc .wj{display:flex;align-items:center;border-radius:16px;background:var(--inv);color:var(--invt);box-shadow:0 18px 40px -16px rgba(0,0,0,.5);animation:fdcUp .35s var(--e)}',
+    '#fdc .wjo{flex:1;display:flex;align-items:center;gap:12px;padding:11px 8px 11px 14px;text-align:left;color:inherit;min-width:0}#fdc .wjo>span{display:flex;flex-direction:column;min-width:0}',
+    '#fdc .wjo b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#fdc .wjo small{font-size:12px;opacity:.75}',
+    '#fdc .wjx{flex:none;width:36px;height:36px;margin-right:6px;border-radius:10px;color:inherit;opacity:.7;display:grid;place-items:center}#fdc .wjx:hover{opacity:1}#fdc .wjx svg{width:14px;height:14px}',
+    '#fdc .wsp{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;opacity:.8;animation:fdcSpin .9s linear infinite}',
+    '#fdc .wok,#fdc .wer{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:#3f8f5a;color:#fff}#fdc .wer{background:#b4443c}',
+    '@keyframes fdcSpin{to{transform:rotate(360deg)}}@keyframes fdcUp{from{opacity:0;transform:translateY(12px)}}',
+    '@media(max-width:600px){#fdc .wdock{left:12px;right:12px;max-width:none;bottom:calc(140px + env(safe-area-inset-bottom))}}',
     '#fdc .pager{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin-top:20px}',
     '#fdc .pager button{min-width:40px;height:40px;padding:0 10px;border-radius:12px;background:var(--card);color:var(--ink);font-size:14px;font-weight:600;transition:background .2s,opacity .2s}',
     '#fdc .pager button:hover{background:var(--fld)}#fdc .pager button.on{background:var(--inv);color:var(--invt)}#fdc .pager button:disabled{opacity:.35;cursor:default}',
@@ -1552,24 +1561,69 @@
     var it = d.items[i];
     it.purchase_price = p; delete it.noAuto;
     it.src = { kind: 'web', key: 'w|' + i, name: label, who: 'Интернет', date: nowIso().slice(0, 10), unit: it.unit, url: url || '' };
-    touch(d); refreshLine(i, true);
+    touch(d); if (S.cur === d.number && S.page === 'c') refreshLine(i, true);
   }
-  function webDlg(i, fresh) {
-    var d = S.db[S.cur], it = d && d.items[i]; if (!it) return;
-    var cfg = aiCfg(); if (!cfg.key) { aiDlg(function () { webDlg(i, fresh); }); return; }
+  /* поиск идёт в фоне: окно можно свернуть и смотреть контракт дальше; плашки поисков — слева внизу (.wdock) */
+  var WJ = {};
+  function wjKey(num, i) { return num + '|' + i; }
+  function wjTime(j) { var sec = Math.round(((j.end || Date.now()) - j.t0) / 1000); return Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2); }
+  function wjDock() {
+    var el = $('[data-wdock]'); if (!el) return;
+    var ks = Object.keys(WJ).filter(function (k) { return !WJ[k].open; });
+    el.innerHTML = ks.map(function (k) {
+      var j = WJ[k], nm = esc(j.name.length > 34 ? j.name.slice(0, 33) + '…' : j.name);
+      var t = j.st === 'run' ? '<i class="wsp"></i><span><b>' + nm + '</b><small>ищу цену в интернете · <span data-wt="' + esc(k) + '">' + wjTime(j) + '</span></small></span>' :
+        j.st === 'ok' ? '<i class="wok">✓</i><span><b>' + nm + '</b><small>' + (j.w && j.w.price !== null ? 'найдено: ' + rubk(j.w.price) + ' / ' + esc(j.unit) : 'подходящих цен не нашлось') + ' — открыть</small></span>' :
+        '<i class="wer">!</i><span><b>' + nm + '</b><small>' + esc(j.err || 'ошибка') + '</small></span>';
+      return '<div class="wj ' + j.st + '"><button class="wjo" data-wjo="' + esc(k) + '">' + t + '</button>' + (j.st !== 'run' ? '<button class="wjx" data-wjx="' + esc(k) + '" aria-label="Убрать">' + IC.x + '</button>' : '') + '</div>';
+    }).join('');
+    $$('[data-wjo]', el).forEach(function (b) { b.onclick = function () {
+      var j = WJ[b.getAttribute('data-wjo')]; if (!j) return;
+      if (S.cur !== j.num) { go(j.num); setTimeout(function () { webDlg(j.i, false, j.num); }, 450); } else webDlg(j.i, false, j.num);
+    }; });
+    $$('[data-wjx]', el).forEach(function (b) { b.onclick = function () { delete WJ[b.getAttribute('data-wjx')]; wjDock(); }; });
+    clearInterval(S.timers.wj);
+    if (ks.some(function (k) { return WJ[k].st === 'run'; })) S.timers.wj = setInterval(function () { $$('[data-wt]', el).forEach(function (x) { var j = WJ[x.getAttribute('data-wt')]; if (j) x.textContent = wjTime(j); }); }, 1000);
+  }
+  function wjStart(d, i, cfg) {
+    var it = d.items[i], k = wjKey(d.number, i), ctl = window.AbortController ? new AbortController() : null;
+    var j = WJ[k] = { num: d.number, i: i, name: it.name, unit: it.unit || 'ед.', t0: Date.now(), st: 'run', ctl: ctl, open: true, subs: [] };
+    var fin = function () { j.end = Date.now(); j.subs.forEach(function (f) { f(); }); if (!j.open) { wjDock(); toast(j.st === 'ok' ? 'Цена из интернета найдена: ' + j.name : 'Поиск цены не удался: ' + j.name); } };
+    webAsk(cfg, it, ctl && ctl.signal).then(function (res) {
+      if (WJ[k] !== j) return;
+      var w = webBuild(res, it, cfg), dd = S.db[j.num] || d, it2 = dd.items[i];
+      if (it2 && it2.name === j.name) { it2.web = w; touch(dd); if (S.cur === j.num && S.page === 'c') refreshLine(i); }
+      j.w = w; j.st = 'ok'; fin();
+    }).catch(function (e) {
+      if (WJ[k] !== j) return;
+      j.err = e.name === 'AbortError' ? 'Отменено' : /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? 'Нет связи с Claude — проверьте интернет' : e.message;
+      j.st = 'err'; fin();
+    });
+    return j;
+  }
+  function webDlg(i, fresh, num) {
+    num = num || S.cur;
+    var d = S.db[num], it = d && d.items[i]; if (!it) return;
+    var cfg = aiCfg(); if (!cfg.key) { aiDlg(function () { webDlg(i, fresh, num); }); return; }
+    var k = wjKey(num, i), j = WJ[k];
+    if (fresh && j && j.st !== 'run') { delete WJ[k]; j = null; }
     var c = calc(d), sell = it.unit_price * c.k * (1 - c.tax), u = esc(it.unit || 'ед.');
-    var s = sheet('<div class="hd"><div class="tx"><h2>' + esc(it.name) + '</h2><div class="mut sm" style="margin-top:4px">Средняя оптовая цена из интернета · ' + qty(it.quantity) + ' ' + u + ' · продажа ' + rubk(it.unit_price * c.k) + ' за ' + u + '</div></div><button class="ib" data-x>' + IC.x + '</button></div>' +
-      '<div class="bd" data-b></div><div class="ft" data-f></div>');
-    var B = $('[data-b]', s.el), F = $('[data-f]', s.el), ctl = window.AbortController ? new AbortController() : null, done = false;
+    var tm, sub, s = sheet('<div class="hd"><div class="tx"><h2>' + esc(it.name) + '</h2><div class="mut sm" style="margin-top:4px">Средняя оптовая цена из интернета · ' + qty(it.quantity) + ' ' + u + ' · продажа ' + rubk(it.unit_price * c.k) + ' за ' + u + '</div></div><button class="ib" data-x>' + IC.x + '</button></div>' +
+      '<div class="bd" data-b></div><div class="ft" data-f></div>', function () {
+        clearInterval(tm); var jj = WJ[k];
+        if (jj) { jj.open = false; if (sub) jj.subs = jj.subs.filter(function (f) { return f !== sub; }); if (jj.st !== 'run' && jj.seen) delete WJ[k]; }
+        wjDock();
+      });
+    var B = $('[data-b]', s.el), F = $('[data-f]', s.el);
     var show = function (w) {
       var prof = function (p) { var pr = sell - p; return '<small class="' + (pr < 0 ? 'neg' : 'pos') + '">' + (pr >= 0 ? '+' : '') + fnum(pr, 2) + ' ₽ с ' + u + '</small>'; };
-      var row = function (o, k) {
+      var row = function (o, n) {
         return '<div class="opt wo' + (o.used ? '' : ' off') + '"><div class="on1">' + esc(o.title || o.seller) + '</div>' +
           '<div class="op">' + (o.p ? rubk(o.p) + '<span class="pu"> / ' + u + '</span>' + prof(o.p) : '<span class="mut">—</span>') + '</div>' +
           '<div class="on2">' + esc(o.seller) + (o.price ? ' · ' + rubk(o.price) + (o.pu ? ' ' + esc(o.pu) : '') : '') + (o.min ? ' · от ' + esc(o.min) : '') + (o.vat && !/не указ/i.test(o.vat) ? ' · ' + esc(o.vat) : '') + (o.date ? ' · ' + esc(o.date) : '') +
           (o.retail ? ' · <span class="ul">розница</span>' : '') + (!o.fits ? ' · <span class="ul">не под ТЗ</span>' : '') +
           (o.why ? '<div class="wwhy">' + esc(o.why) + '</div>' : '') +
-          '<div class="wact"><a class="lnk" href="' + esc(o.url) + '" target="_blank" rel="noopener nofollow">' + esc(webHost(o.url)) + ' ↗</a>' + (o.p ? '<button class="lnkb" data-one="' + k + '">взять эту цену</button>' : '') + '</div></div></div>';
+          '<div class="wact"><a class="lnk" href="' + esc(o.url) + '" target="_blank" rel="noopener nofollow">' + esc(webHost(o.url)) + ' ↗</a>' + (o.p ? '<button class="lnkb" data-one="' + n + '">взять эту цену</button>' : '') + '</div></div></div>';
       };
       var used = w.offers.filter(function (o) { return o.used; }), rest = w.offers.filter(function (o) { return !o.used; });
       B.innerHTML = (w.price !== null ?
@@ -1584,29 +1638,33 @@
       F.innerHTML = '<button class="btn gh" data-again>' + IC.ref + 'Искать заново</button><span class="sp" style="flex:1"></span><button class="btn gh" data-x2>Закрыть</button>' +
         (w.price !== null ? '<button class="btn pri" data-use>Поставить ' + rubk(w.price) + '</button>' : '');
       $('[data-x2]', s.el).onclick = s.close;
-      $('[data-again]', s.el).onclick = function () { s.close(); setTimeout(function () { webDlg(i, true); }, 230); };
-      var ub = $('[data-use]', s.el); if (ub) ub.onclick = function () { webSet(d, i, w.price, 'Средняя опт. из интернета', (used[0] || {}).url); s.close(); toast('Цена из интернета поставлена'); };
-      $$('[data-one]', s.el).forEach(function (b) { b.onclick = function () { var o = w.offers[Number(b.getAttribute('data-one'))]; webSet(d, i, o.p, 'Интернет: ' + o.seller, o.url); s.close(); toast('Цена поставлена'); }; });
+      $('[data-again]', s.el).onclick = function () { s.close(); setTimeout(function () { webDlg(i, true, num); }, 230); };
+      var ub = $('[data-use]', s.el); if (ub) ub.onclick = function () { webSet(S.db[num] || d, i, w.price, 'Средняя опт. из интернета', (used[0] || {}).url); s.close(); toast('Цена из интернета поставлена'); };
+      $$('[data-one]', s.el).forEach(function (b) { b.onclick = function () { var o = w.offers[Number(b.getAttribute('data-one'))]; webSet(S.db[num] || d, i, o.p, 'Интернет: ' + o.seller, o.url); s.close(); toast('Цена поставлена'); }; });
     };
-    if (it.web && !fresh) { show(it.web); return; }
-    var t0 = Date.now(), tm;
-    B.innerHTML = '<div class="aip"><div class="aiorb"><i></i><i></i><i></i></div><div><b>Claude ищет оптовые цены в интернете</b><div class="mut sm" style="margin-top:6px">Смотрит оптовиков Москвы и области, сверяет с требованиями ТЗ, пересчитывает в цену за ' + u + '. Обычно 30–90 секунд. <span data-t></span></div></div></div><div class="errt" data-e></div>';
-    F.innerHTML = '<button class="btn gh" data-cancel>Отмена</button>';
-    var tEl = $('[data-t]', s.el); tm = setInterval(function () { var sec = Math.round((Date.now() - t0) / 1000); tEl.textContent = Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2); }, 500);
-    $('[data-cancel]', s.el).onclick = function () { done = true; if (ctl) ctl.abort(); clearInterval(tm); s.close(); };
-    webAsk(cfg, it, ctl && ctl.signal).then(function (res) {
-      if (done) return; clearInterval(tm);
-      var w = webBuild(res, it, cfg);
-      it.web = w; touch(d); show(w);
-    }).catch(function (e) {
-      if (done) return; clearInterval(tm);
-      $('[data-e]', s.el).textContent = e.name === 'AbortError' ? 'Отменено' : /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? 'Нет связи с Claude — проверьте интернет' : e.message;
+    var showErr = function (msg) {
+      B.innerHTML = '<div class="errt">' + esc(msg) + '</div>';
       F.innerHTML = '<button class="btn gh" data-set>Настройки ИИ</button><span class="sp" style="flex:1"></span><button class="btn gh" data-x2>Закрыть</button><button class="btn pri" data-again>Повторить</button>';
       $('[data-x2]', s.el).onclick = s.close; $('[data-set]', s.el).onclick = function () { s.close(); aiDlg(); };
-      $('[data-again]', s.el).onclick = function () { s.close(); setTimeout(function () { webDlg(i, true); }, 230); };
-    });
+      $('[data-again]', s.el).onclick = function () { s.close(); setTimeout(function () { webDlg(i, true, num); }, 230); };
+    };
+    var bindJob = function (jj) {
+      jj.open = true; wjDock();
+      if (jj.st === 'ok') { jj.seen = 1; show(jj.w); return; }
+      if (jj.st === 'err') { jj.seen = 1; showErr(jj.err); return; }
+      B.innerHTML = '<div class="aip"><div class="aiorb"><i></i><i></i><i></i></div><div><b>Claude ищет оптовые цены в интернете</b><div class="mut sm" style="margin-top:6px">Смотрит оптовиков Москвы и области, сверяет с требованиями ТЗ, пересчитывает в цену за ' + u + '. Обычно 30–90 секунд. <span data-t>' + wjTime(jj) + '</span></div>' +
+        '<div class="mut sm" style="margin-top:10px">Можно свернуть и смотреть контракт дальше — поиск продолжится, а когда цена найдётся, внизу слева появится плашка.</div></div></div>';
+      F.innerHTML = '<button class="btn gh" data-cancel>Отменить поиск</button><span class="sp" style="flex:1"></span><button class="btn pri" data-min>Свернуть</button>';
+      var tEl = $('[data-t]', s.el); tm = setInterval(function () { tEl.textContent = wjTime(jj); }, 500);
+      $('[data-min]', s.el).onclick = s.close;
+      $('[data-cancel]', s.el).onclick = function () { if (jj.ctl) jj.ctl.abort(); delete WJ[k]; s.close(); };
+      sub = function () { clearInterval(tm); if (jj.st === 'ok') { jj.seen = 1; show(jj.w); } else { jj.seen = 1; showErr(jj.err); } };
+      jj.subs.push(sub);
+    };
+    if (j) { bindJob(j); return; }
+    if (it.web && !fresh) { show(it.web); return; }
+    bindJob(wjStart(d, i, cfg));
   }
-
   /* ───────── закупочные цены: подбор ───────── */
   var STOP = /^(для|без|или|при|вид|сорт|высш|перв|втор|свеж|питье|продо|столо|упако|сельс|шлифо|ферме|скорл|хлебо|натур|гост|тех|кат|катег|весов|фасов|пачк|короб|мешо|штук|литр|килог|грамм|тип|марк|разм|нов|ассор|произ|пищев|молод)/;
   function stems(s) {
@@ -2430,7 +2488,7 @@
       '<a href="#win" data-nav="win"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3a3 3 0 0 1-3 4M7 5H4a3 3 0 0 0 3 4"/></svg>Победители<i data-wn2></i></a>' +
       '<a href="#market" data-nav="market"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Рынок</a>' +
       '<a href="#history" data-nav="history"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>История</a></nav>' +
-      '<div class="toast"></div><button class="fpill" data-fp></button><button class="totop" data-totop aria-label="Наверх" title="Наверх"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><div class="stbar" data-stbar><i></i></div><div class="dragov">Отпустите — добавлю закупку</div>';
+      '<div class="toast"></div><button class="fpill" data-fp></button><button class="totop" data-totop aria-label="Наверх" title="Наверх"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button><div class="stbar" data-stbar><i></i></div><div class="wdock" data-wdock></div><div class="dragov">Отпустите — добавлю закупку</div>';
     $('[data-fp]').onclick = function () { var t = S.fpGo; if (t) t(); };
     $('[data-home]').onclick = function (e) { e.preventDefault(); go(''); };
     $$('[data-nav]').forEach(function (a) { a.onclick = function (e) { e.preventDefault(); var t = a.getAttribute('data-nav'); if (t) { if (location.hash !== '#' + t) location.hash = '#' + t; else route(); } else go(''); }; });
@@ -3310,7 +3368,7 @@
     var s = sheet('<div class="hd"><div class="tx"><h2>' + esc(it.name) + '</h2><div class="mut sm" style="margin-top:4px">' + qty(it.quantity) + ' ' + esc(it.unit) + ' · продажа ' + rubk(it.unit_price * c.k) + ' за ' + esc(it.unit || 'ед.') + ' после снижения</div></div><button class="ib" data-x>' + IC.x + '</button></div>' +
       '<div class="bd fix"><label class="find" style="max-width:none;margin:0">' + IC.find + '<input class="inp" data-s placeholder="Поиск товара в моих ценах и прайсах поставщиков"></label>' +
       '<div class="tabs"><button data-k="" class="on">Все</button><button data-k="book">Мои цены</button><button data-k="own">Документы ФД</button><button data-k="vend">Поставщики</button></div>' +
-      '<button class="webq" data-web>' + IC.web + '<span>' + (it.web && it.web.price !== null ? 'Интернет: средняя оптовая <b>' + rubk(it.web.price) + '</b> / ' + esc(it.unit || 'ед.') + ' · ' + it.web.n + ' ' + plural(it.web.n, 'источник', 'источника', 'источников') + ' — открыть' : 'Найти среднюю оптовую цену в интернете (ИИ)') + '</span></button></div>' +
+      '<button class="webq" data-web>' + IC.web + '<span>' + (WJ[wjKey(d.number, i)] && WJ[wjKey(d.number, i)].st === 'run' ? 'Claude ищет цену в интернете… — открыть' : it.web && it.web.price !== null ? 'Интернет: средняя оптовая <b>' + rubk(it.web.price) + '</b> / ' + esc(it.unit || 'ед.') + ' · ' + it.web.n + ' ' + plural(it.web.n, 'источник', 'источника', 'источников') + ' — открыть' : 'Найти среднюю оптовую цену в интернете (ИИ)') + '</span></button></div>' +
       '<div class="bd res" data-res></div>' +
       '<div class="ft"><label class="chk"><input type="checkbox" data-rem checked>Запомнить для таких позиций</label>' +
       (it.purchase_price !== null ? '<button class="btn gh dang" data-clr>Убрать цену</button>' : '') + '<button class="btn sec" data-hand>Ввести вручную</button></div>');
