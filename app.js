@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 56;
+  var VER = 58;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -309,6 +309,12 @@
     '#fdc .umr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}#fdc .umr>span:first-child{margin-right:4px;font-weight:600}',
     '#fdc .umr button[data-use]{height:32px;padding:0 12px;border-radius:10px;background:var(--fld);font-size:13px;font-weight:600;color:inherit}#fdc .umr button[data-use].on{background:var(--inv);color:var(--invt)}',
     '#fdc .umr .mi{width:56px;height:32px;text-align:right}#fdc .umw{margin-top:10px;font-size:13px;opacity:.9}#fdc .umw.neg{color:var(--bad);font-weight:600}',
+    '#fdc .pkcalc{display:flex;flex-direction:column;gap:6px;padding:22px 20px;border-radius:20px;background:var(--card);margin-top:6px}',
+    '#fdc .pkcalc i{display:block;height:6px;border-radius:3px;background:var(--fld);overflow:hidden;margin-top:8px}#fdc .pkcalc u{display:block;height:100%;background:var(--inv);border-radius:3px;transition:width .2s}',
+    '#fdc .pager{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap;margin-top:20px}',
+    '#fdc .pager button{min-width:40px;height:40px;padding:0 10px;border-radius:12px;background:var(--card);color:var(--ink);font-size:14px;font-weight:600;transition:background .2s,opacity .2s}',
+    '#fdc .pager button:hover{background:var(--fld)}#fdc .pager button.on{background:var(--inv);color:var(--invt)}#fdc .pager button:disabled{opacity:.35;cursor:default}',
+    '#fdc .pager .pgar{font-size:20px;line-height:1}#fdc .pgdots{padding:0 2px;color:var(--mut)}#fdc .pginfo{text-align:center;margin-top:8px}',
     '#fdc .chk{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);cursor:pointer;margin-right:auto}',
     '#fdc .chk input{accent-color:var(--ink);width:16px;height:16px}',
     '#fdc .lab{display:block;font-size:12.5px;font-weight:500;color:var(--mut);margin:18px 0 8px}',
@@ -3564,9 +3570,12 @@
     return '<span class="adv ' + o.lvl + '"><i></i>' + ADV_L[o.lvl] + '</span> <b>' + t + '</b>';
   }
   /* порог без убытка для закупки из «Подборки»: временный расчёт по её позициям с нашими ценами (как «В расчёт», но без сохранения) */
+  /* порог без убытка по закупке из «Подборки» — дорогой подбор цен по всем товарам; запоминается на устройстве на сутки (IndexedDB 'pkbe') */
+  function pkBeKey(r) { return r.id + '|' + S.idx.length + '|' + (r.items ? r.items.length : 0); }
+  function pkBeHas(r) { return !S.idx.length || !r.items || !r.items.length || (S.pkBeC && S.pkBeC[pkBeKey(r)] !== undefined); }
   function pkBe(r) {
     if (!S.idx.length || !r.items || !r.items.length) return null;
-    var key = r.id + '|' + S.idx.length; S.pkBeC = S.pkBeC || {};
+    var key = pkBeKey(r); S.pkBeC = S.pkBeC || {};
     if (S.pkBeC[key] !== undefined) return S.pkBeC[key];
     var v = null;
     try {
@@ -3577,7 +3586,21 @@
       if (c.sum > 0 && sumK / c.sum >= 0.6) v = (1 - costK / ((1 - c.tax) * sumK)) * 100;
       if (v !== null) v = { be: Math.round(v * 10) / 10, cov: Math.round(sumK / c.sum * 100) };
     } catch (e) { v = null; }
-    S.pkBeC[key] = v; return v;
+    S.pkBeC[key] = v;
+    idbLater('pkbe', function () { return JSON.stringify({ day: new Date().toISOString().slice(0, 10), v: S.pkBeC }); });
+    return v;
+  }
+  /* досчитать пороги частями, не замораживая страницу; потом перерисовать */
+  function pkBeRun(rows) {
+    if (S.pkBeBusy) return; S.pkBeBusy = { done: 0, all: rows.length };
+    var i = 0, step = function () {
+      var t = Date.now();
+      while (i < rows.length && Date.now() - t < 35) { pkBe(rows[i]); i++; }
+      S.pkBeBusy.done = i;
+      var el = $('[data-pkprog]'); if (el) { el.textContent = i + ' из ' + rows.length; var b = $('[data-pkbar]'); if (b) b.style.width = Math.round(i / rows.length * 100) + '%'; }
+      if (i < rows.length) setTimeout(step, 0); else { S.pkBeBusy = null; S.pkAC = {}; if (S.page === 'pick') pkView(true); }
+    };
+    setTimeout(step, 0);
   }
   function pkAdv(r) {
     var b = pkBe(r);
@@ -3714,6 +3737,15 @@
   function plural(n, a, b, c) { n = Math.abs(n) % 100; var m = n % 10; return n > 10 && n < 20 ? c : m > 1 && m < 5 ? b : m === 1 ? a : c; }
   function pkDl(r) { return r.dl ? dtRu(r.dl) : ''; }
   function pkLaw(r) { return r.law === '44' || r.law === '223' ? r.law + '-ФЗ' : r.law === 'ком' ? 'коммерческая' : r.law === 'малая' ? 'малая закупка' : r.law || ''; }
+  /* страницы: ‹ 1 2 3 … 9 › и «21–40 из 166» */
+  function pagerHtml(pg, pages, a, b, total) {
+    var nums = [], add = function (i) { if (nums.indexOf(i) < 0 && i >= 0 && i < pages) nums.push(i); };
+    add(0); for (var i = pg - 2; i <= pg + 2; i++) add(i); add(pages - 1); nums.sort(function (x, y) { return x - y; });
+    var h = '', prev = -1;
+    nums.forEach(function (n) { if (prev >= 0 && n - prev > 1) h += '<span class="pgdots">…</span>'; h += '<button data-pg="' + n + '" class="' + (n === pg ? 'on' : '') + '">' + (n + 1) + '</button>'; prev = n; });
+    return '<div class="pager"><button data-pg="' + (pg - 1) + '" class="pgar"' + (pg ? '' : ' disabled') + ' aria-label="Назад">‹</button>' + h +
+      '<button data-pg="' + (pg + 1) + '" class="pgar"' + (pg < pages - 1 ? '' : ' disabled') + ' aria-label="Вперёд">›</button></div><div class="pginfo mut sm">' + a + '–' + b + ' из ' + total + '</div>';
+  }
   function pkView(quiet) {
     var main = $('#fdc-main'); if (!main) return; S.cur = null;
     var f = S.pkf === undefined ? 'new' : S.pkf, q = norm(S.pkq || ''), so = S.pks || 'ch', minS = S.pkm === undefined ? 20 : S.pkm;
@@ -3735,23 +3767,31 @@
       var R = window.__fdcRecv, rcv = R && !R.done ? '<div class="woff"><i></i>Сохраняю новую подборку: ' + esc(R.stage) + ' ' + R.saved + ' из ' + R.our + '…</div>' : '';
       var chip = function (k, t, n) { return '<button data-pkf="' + esc(k) + '" class="' + (f === k ? 'on' : '') + (k === 'new' && n ? ' nw' : '') + '">' + t + '<b>' + n + '</b></button>'; };
       var list = base.filter(function (r) { return f === 'all' ? true : f === 'new' ? !r.my : r.my === f; })
-        .filter(function (r) { return !q || norm([r.t, r.c, r.id, r.place, (r.items || []).map(function (x) { return x[0]; }).join(' ')].join(' ')).indexOf(q) >= 0; })
-        .sort(function (a, b) { if (so === 'ch') { var sa = pkAdvC(a), sb = pkAdvC(b); return (sb.score === undefined ? -1 : sb.score) - (sa.score === undefined ? -1 : sa.score) || (num(b.ourSum) || 0) - (num(a.ourSum) || 0); } return so === 'new' ? String(b.found || '').localeCompare(String(a.found || '')) || dIso(b.pub).localeCompare(dIso(a.pub)) : so === 'our' ? (num(b.ourSum) || 0) - (num(a.ourSum) || 0) : so === 'share' ? (num(b.share) || 0) - (num(a.share) || 0) : so === 'nmck' ? (num(b.nmck) || 0) - (num(a.nmck) || 0) : (a.left === null ? 1e9 : a.left) - (b.left === null ? 1e9 : b.left); });
-      S.pkLim = S.pkLim || 50;
+        .filter(function (r) { return !q || norm([r.t, r.c, r.id, r.place, (r.items || []).map(function (x) { return x[0]; }).join(' ')].join(' ')).indexOf(q) >= 0; });
+      var need = so === 'ch' ? list.filter(function (r) { return !pkBeHas(r); }) : [];
+      if (need.length > 6 || S.pkBeBusy) { if (need.length) pkBeRun(need); }
+      var calcing = !!S.pkBeBusy;
+      if (!calcing) list.sort(function (a, b) { if (so === 'ch') { var sa = pkAdvC(a), sb = pkAdvC(b); return (sb.score === undefined ? -1 : sb.score) - (sa.score === undefined ? -1 : sa.score) || (num(b.ourSum) || 0) - (num(a.ourSum) || 0); } return so === 'new' ? String(b.found || '').localeCompare(String(a.found || '')) || dIso(b.pub).localeCompare(dIso(a.pub)) : so === 'our' ? (num(b.ourSum) || 0) - (num(a.ourSum) || 0) : so === 'share' ? (num(b.share) || 0) - (num(a.share) || 0) : so === 'nmck' ? (num(b.nmck) || 0) - (num(a.nmck) || 0) : (a.left === null ? 1e9 : a.left) - (b.left === null ? 1e9 : b.left); });
+      var PP = 20, pages = Math.max(1, Math.ceil(list.length / PP)); S.pkPg = Math.min(Math.max(0, S.pkPg || 0), pages - 1);
+      var from = S.pkPg * PP, shown = list.slice(from, from + PP);
       var sel = '<label class="mksort"><small>Порядок</small><select class="inp" data-pks>' + [['ch', 'Больше шансов выиграть'], ['dl', 'Скоро конец подачи'], ['new', 'Свежие'], ['our', 'Больше наших позиций'], ['share', 'Больше доля наших'], ['nmck', 'Больше НМЦК']].map(function (o) { return '<option value="' + o[0] + '"' + (so === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
       var ms = '<label class="mksort"><small>Наших позиций</small><select class="inp" data-pkm>' + [[20, 'от 20% закупки'], [50, 'от 50% закупки'], [0, 'хоть одна']].map(function (o) { return '<option value="' + o[0] + '"' + (minS === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>';
       body = rcv + '<div class="hst">' + chip('new', 'Новые', cnt.new) + chip('Беру', 'Беру', cnt['Беру']) + chip('Думаю', 'Думаю', cnt['Думаю']) + chip('Не интересно', 'Не интересно', cnt['Не интересно']) + chip('all', 'Все', cnt.all) + '</div>' +
         '<div class="mkbar">' + ms + sel + '</div>' +
-        '<div class="mkl">' + (list.length ? list.slice(0, S.pkLim).map(pkRow).join('') : '<div class="empty">' + (T.length ? 'Здесь пусто' : 'Подборки ещё нет — Claude принесёт её при ближайшей проверке') + '</div>') + '</div>' +
-        (list.length > S.pkLim ? '<div style="text-align:center;margin-top:14px"><button class="btn gh" data-pkmore>Показать ещё (' + (list.length - S.pkLim) + ')</button></div>' : '') +
+        (calcing ? '<div class="pkcalc"><b>Считаю шансы выиграть: <span data-pkprog>' + S.pkBeBusy.done + ' из ' + S.pkBeBusy.all + '</span></b><span class="mut sm">Подбираю закупочные цены ко всем закупкам, чтобы отсортировать. Сегодня второй раз считать не придётся.</span><i><u data-pkbar style="width:' + Math.round(S.pkBeBusy.done / Math.max(1, S.pkBeBusy.all) * 100) + '%"></u></i></div>' :
+        '<div class="mkl">' + (list.length ? shown.map(pkRow).join('') : '<div class="empty">' + (T.length ? 'Здесь пусто' : 'Подборки ещё нет — Claude принесёт её при ближайшей проверке') + '</div>') + '</div>') +
+        (pages > 1 && !calcing ? pagerHtml(S.pkPg, pages, from + 1, from + shown.length, list.length) : '') +
         '<div style="margin-top:22px;text-align:center"><button class="btn gh" data-pkre>Обновить</button></div>';
     }
     main.innerHTML = '<div class="pg"' + (quiet ? ' style="animation:none"' : '') + '><div class="w">' + head + body + '</div></div>';
-    $$('[data-pkf]', main).forEach(function (b) { b.onclick = function () { S.pkf = b.getAttribute('data-pkf'); S.pkLim = 50; pkView(true); }; });
-    var sl = $('[data-pks]', main); if (sl) sl.onchange = function () { S.pks = sl.value; pkView(true); };
-    var mm = $('[data-pkm]', main); if (mm) mm.onchange = function () { S.pkm = +mm.value; pkView(true); };
-    var mo = $('[data-pkmore]', main); if (mo) mo.onclick = function () { S.pkLim += 50; pkView(true); };
-    var qi = $('[data-pkq]', main); if (qi) qi.oninput = function () { S.pkq = qi.value; var p = qi.selectionStart; pkView(true); var n = $('[data-pkq]'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) { /* пусто */ } } };
+    $$('[data-pkf]', main).forEach(function (b) { b.onclick = function () { S.pkf = b.getAttribute('data-pkf'); S.pkPg = 0; pkView(true); }; });
+    var sl = $('[data-pks]', main); if (sl) sl.onchange = function () { S.pks = sl.value; S.pkPg = 0; pkView(true); };
+    var mm = $('[data-pkm]', main); if (mm) mm.onchange = function () { S.pkm = +mm.value; S.pkPg = 0; pkView(true); };
+    $$('[data-pg]', main).forEach(function (b) { b.onclick = function () {
+      S.pkPg = Number(b.getAttribute('data-pg')); pkView(true);
+      var l = $('.mkbar', main); if (l) window.scrollTo({ top: Math.max(0, l.getBoundingClientRect().top + window.pageYOffset - 90), behavior: 'smooth' });
+    }; });
+    var qi = $('[data-pkq]', main); if (qi) qi.oninput = function () { S.pkq = qi.value; S.pkPg = 0; var p = qi.selectionStart; pkView(true); var n = $('[data-pkq]'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) { /* пусто */ } } };
     var re = $('[data-pkre]', main); if (re) re.onclick = function () { pkLoad(true); };
     $$('[data-pkmy]', main).forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var r = S.pk.t[b.getAttribute('data-pkid')]; if (r) pkSet(r, { my: r.my === b.getAttribute('data-pkmy') ? '' : b.getAttribute('data-pkmy') }); }; });
     $$('[data-pkt]', main).forEach(function (el) { el.onclick = function (e) { if (e.target.closest('a,button')) return; pkTn(el.getAttribute('data-pkt')); }; });
@@ -4119,7 +4159,10 @@
   function start() { idbBoot().then(start2); }
   /* перед запуском достаём расчёты и цены из IndexedDB; старые копии из localStorage переносим туда */
   function idbBoot() {
-    return Promise.all([idbGet('db'), idbGet('prices')]).then(function (r) { IDB.boot = { db: r[0], prices: r[1] }; }, function () { IDB.boot = {}; });
+    return Promise.all([idbGet('db'), idbGet('prices'), idbGet('pkbe')]).then(function (r) {
+      IDB.boot = { db: r[0], prices: r[1] };
+      try { var b = r[2] && JSON.parse(r[2]); if (b && b.day === new Date().toISOString().slice(0, 10) && b.v) S.pkBeC = b.v; } catch (e) { /* пусто */ }
+    }, function () { IDB.boot = {}; });
   }
   function start2() {
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
