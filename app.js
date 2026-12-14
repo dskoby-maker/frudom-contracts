@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 53;
+  var VER = 54;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -3265,7 +3265,11 @@
     var L = [];
     Object.keys(mkT).forEach(function (id) {
       var t = mkT[id], k = mkK(t); if (!k) return;
-      L.push({ id: id, cut: Math.max(0, (1 - k) * 100), how: howOf(t.how + ' ' + t.title), nm: num(t.nmck) || 0, parts: num(t.parts), ck: cusTok(t.cus), src: 'mk' });
+      /* (VER 54) снижение < 0,5% при 2+ участниках — это закупка «по цене за единицу» (сумма контракта = НМЦК), снижение неизвестно — не берём;
+       * при одном участнике — настоящий контракт без снижения (solo), в выборку снижения не идёт, но считается в долю «без конкурентов» */
+      var cut = Math.max(0, (1 - k) * 100), pa = num(t.parts);
+      if (cut < 0.5 && pa !== 1) return;
+      L.push({ id: id, cut: cut, solo: pa === 1, how: howOf(t.how + ' ' + t.title), nm: num(t.nmck) || 0, parts: pa, ck: cusTok(t.cus), src: 'mk' });
     });
     var own = {};
     var addOwn = function (id, o) { if (!o || own[id]) return; o.id = id; own[id] = o; };
@@ -3294,18 +3298,19 @@
   }
   /* t: {id, cus, how, nm, be (наш порог без убытка, % или null)} */
   function advOf(t) {
-    var B = advBase(), ck = cusTok(t.cus), smp = [], sameC = [], parts = [];
+    var B = advBase(), ck = cusTok(t.cus), smp = [], sameC = [], parts = [], all = 0, solo = 0;
     B.L.forEach(function (x) {
       if (x.id === t.id) return;
       var w = 1, sc = cusSame(ck, x.ck);
       if (sc) w *= 4;
       if (t.how && x.how) w *= t.how === x.how ? 1.6 : 0.6;
       if (t.nm && x.nm) { var r = x.nm / t.nm; w *= r >= 0.5 && r <= 2 ? 1.5 : r >= 0.2 && r <= 5 ? 1 : 0.5; }
+      all += w; if (x.solo) { solo += w; return; }
       smp.push([x.cut, w]); if (sc) sameC.push(x.cut);
       if (x.parts !== null && x.parts !== undefined && x.parts > 0) parts.push([x.parts, w]);
     });
     var ownC = Object.keys(B.own).map(function (id) { return B.own[id]; }).filter(function (o) { return o.id !== t.id && cusSame(ck, o.ck); });
-    var o = { n: smp.length, nC: sameC.length, own: ownC };
+    var o = { n: smp.length, nC: sameC.length, own: ownC, solo: all ? solo / all : 0 };
     if (smp.length >= 5) { o.med = wq(smp, 0.5); o.hi = wq(smp, 0.75); }
     if (sameC.length) o.cMed = wq(sameC.map(function (x) { return [x, 1]; }), 0.5);
     if (parts.length >= 3) o.parts = wq(parts, 0.5);
@@ -3320,11 +3325,13 @@
       o.room = be - target;
       var sc = 50 + o.room * 4;
       if (o.parts !== undefined) sc += o.parts <= 2 ? 10 : o.parts >= 6 ? -10 : 0;
+      sc += Math.round(o.solo * 20);
       ownC.forEach(function (x) { sc += x.r === 'won' ? 8 : -3; });
       o.score = Math.max(0, Math.min(100, Math.round(sc)));
       o.lvl = o.score >= 65 ? 'hi' : o.score >= 40 ? 'mid' : 'lo';
       /* совет: если запас большой — можно дать больше обычного (ближе к своему порогу, но с маржой); если порога не хватает — честно сказать */
-      o.rec = o.room >= 3 ? Math.round(Math.min(be - 2, target + Math.min(o.room / 2, 5)) * 2) / 2 : o.room >= 0 ? Math.round(Math.max(0, Math.min(be - 0.5, target)) * 2) / 2 : null;
+      /* совет — обычное снижение победителя «с запасом», не больше: лишнее снижение — потерянная маржа. Запас до порога показываем отдельно. */
+      o.rec = o.room >= 0 ? Math.round(Math.max(0, Math.min(be - 0.5, target)) * 2) / 2 : null;
     }
     return o;
   }
@@ -3334,15 +3341,16 @@
     if (o.med !== undefined) P.push('обычно выигрывают на <b>−' + fnum(o.med, 1) + '%</b>' + (o.hi !== undefined ? ', с запасом — <b>−' + fnum(o.hi, 1) + '%</b>' : '') + ' <span class="mut">(' + o.n + ' ' + plural(o.n, 'закупка', 'закупки', 'закупок') + ' на рынке)</span>');
     if (o.nC) P.push('у этого заказчика — <b>−' + fnum(o.cMed, 1) + '%</b> <span class="mut">(' + o.nC + ')</span>');
     if (o.parts !== undefined) P.push('участников обычно ' + fnum(o.parts, 0));
+    if (o.solo >= 0.1) P.push('в ' + fnum(o.solo * 100, 0) + '% похожих был один участник — без снижения');
     if (o.own.length) { var w = o.own.filter(function (x) { return x.r === 'won'; }).length; P.push('ваши итоги у заказчика: побед ' + w + ', поражений ' + (o.own.length - w)); }
     if (o.gap > 0) P.push('в прошлый раз не хватило ≈ ' + fnum(o.gap, 1) + '%');
-    if (be !== null && be !== undefined) P.push('вам без убытка до <b>−' + fnum(Math.floor(be * 10) / 10, 1) + '%</b>');
+    if (be !== null && be !== undefined) P.push('вам без убытка примерно до <b>−' + fnum(Math.floor(be * 10) / 10, 1) + '%</b>' + (be > 50 ? ' <span class="neg">— подозрительно много, проверьте цены в расчёте</span>' : ''));
     return P.join(' · ');
   }
   var ADV_L = { hi: 'Шанс высокий', mid: 'Шанс средний', lo: 'Шанс низкий' };
   function advVerdict(o) {
     if (!o || o.score === undefined) return '';
-    var t = o.rec !== null && o.rec !== undefined ? (o.room >= 3 ? 'Можно дать больше обычного: советуем −' + fnum(o.rec, 1) + '%' : 'Советуем −' + fnum(o.rec, 1) + '%') : 'Чтобы выиграть, нужно снижение больше вашего порога без убытка';
+    var t = o.rec !== null && o.rec !== undefined ? 'Советуем −' + fnum(o.rec, 1) + '%' + (o.room >= 3 ? ', запас до порога ещё ' + fnum(Math.floor(o.room * 10) / 10, 1) + '%' : ', запас небольшой') : 'Обычно выигрывают на −' + fnum(o.target, 1) + '% — это больше вашего порога без убытка';
     return '<span class="adv ' + o.lvl + '"><i></i>' + ADV_L[o.lvl] + '</span> <b>' + t + '</b>';
   }
   /* порог без убытка для закупки из «Подборки»: временный расчёт по её позициям с нашими ценами (как «В расчёт», но без сохранения) */
