@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 60;
+  var VER = 61;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -574,6 +574,28 @@
     '#fdc .cutbox{border-radius:16px}',
     '#fdc .stbar{border-radius:32px;padding:6px;background:var(--glass);border:1px solid rgba(255,255,255,.65);box-shadow:0 14px 32px rgba(0,0,0,.12);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);bottom:calc(14px + env(safe-area-inset-bottom))}',
     '#fdc .stbar button{height:44px;border-radius:26px;font-weight:600}#fdc .stbar i{top:6px;bottom:6px;border-radius:26px}#fdc.dark .stbar{border-color:var(--gb)}',
+    /* VER 61: заметные кнопки статуса — подсветка, пока решение не отмечено */
+    '@property --fa{syntax:"<angle>";inherits:false;initial-value:0deg}',
+    '@keyframes fdcSpin{to{--fa:360deg}}',
+    '@keyframes fdcGlow{0%,100%{box-shadow:0 14px 32px rgba(0,0,0,.12),0 0 0 0 rgba(242,165,68,0)}50%{box-shadow:0 14px 32px rgba(0,0,0,.12),0 0 26px 6px rgba(242,165,68,.38)}}',
+    '@keyframes fdcGlowS{0%,100%{box-shadow:0 14px 32px rgba(0,0,0,.12),0 0 0 0 rgba(181,123,232,0)}50%{box-shadow:0 14px 32px rgba(0,0,0,.12),0 0 20px 4px rgba(181,123,232,.26)}}',
+    '@keyframes fdcHint{0%,100%{transform:translate(-50%,-10px)}50%{transform:translate(-50%,-14px)}}',
+    '@keyframes fdcPop{0%{transform:translate(-50%,0) scale(1)}40%{transform:translate(-50%,0) scale(1.045)}100%{transform:translate(-50%,0) scale(1)}}',
+    '#fdc .stbar:before{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2px;background:conic-gradient(from var(--fa),#F2B544,#F07E5E,#B57BE8,#4FB0E8,#5DBB7A,#F2B544);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;transition:opacity .5s;pointer-events:none;animation:fdcSpin 3.2s linear infinite}',
+    '#fdc .stbar.need:before{opacity:1}#fdc .stbar.soft:before{opacity:.55;animation-duration:6s}',
+    '#fdc .stbar.on.need{animation:fdcGlow 2.4s ease-in-out infinite}#fdc .stbar.on.soft{animation:fdcGlowS 3.6s ease-in-out infinite}#fdc .stbar.on.pop{animation:fdcPop .45s var(--e)}',
+    '#fdc .stbar button{display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px}',
+    '#fdc .stbar button b{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:800;line-height:1;transition:background .3s,color .3s}',
+    '#fdc .stbar button.go{color:#3E6A22}#fdc .stbar button.go b{background:rgba(62,106,34,.14)}',
+    '#fdc .stbar button.skip{color:#8C3221}#fdc .stbar button.skip b{background:rgba(140,50,33,.12)}',
+    '#fdc .stbar button.think{color:#9A6A12}#fdc .stbar button.think b{background:rgba(154,106,18,.14)}',
+    '#fdc .stbar button.on{color:var(--invt)}#fdc .stbar button.on b{background:rgba(255,255,255,.22);color:inherit}',
+    '#fdc.dark .stbar button.go{color:#9CCB7B}#fdc.dark .stbar button.skip{color:#E69A88}#fdc.dark .stbar button.think{color:#E8C374}#fdc.dark .stbar button.on{color:#F3EEE7}#fdc.dark .stbar.s-think button.on{color:var(--invt)}',
+    '#fdc .stbar button:not(.on):hover{background:rgba(0,0,0,.04)}#fdc.dark .stbar button:not(.on):hover{background:rgba(255,255,255,.06)}',
+    '#fdc .sthint{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-10px);white-space:nowrap;font-size:12.5px;font-weight:600;padding:6px 13px;border-radius:20px;background:var(--glass);color:var(--ink);border:1px solid var(--gb);box-shadow:0 8px 20px -8px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);pointer-events:none;opacity:0;transition:opacity .4s}',
+    '#fdc .stbar.need .sthint,#fdc .stbar.soft .sthint{opacity:1;animation:fdcHint 2.4s ease-in-out infinite}#fdc .sthint:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#F2A544;margin-right:7px;vertical-align:1px}#fdc .stbar.soft .sthint:before{background:#B57BE8}',
+    '#fdc.stneed .fpill{bottom:118px}#fdc.stneed .toast{bottom:172px}#fdc.stneed .totop{bottom:120px}',
+    '@media(max-width:600px){#fdc .stbar button{font-size:13px;gap:5px}#fdc .stbar button b{width:17px;height:17px;font-size:10px}#fdc .sthint{font-size:11.5px;padding:5px 11px}#fdc.stneed .fpill{bottom:108px}#fdc.stneed .toast{bottom:162px}#fdc.stneed .totop{bottom:166px}}',
     '#fdc .fpill{border-radius:32px;box-shadow:0 14px 32px rgba(0,0,0,.2)}',
     '#fdc .toast{border-radius:40px;padding:12px 18px}',
     '#fdc .ov{background:rgba(60,55,65,.22)}#fdc .sh{background:var(--glass);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);border:1px solid var(--gb)}',
@@ -2579,12 +2601,16 @@
   function stSet(d) {
     var b = $('[data-stbar]'); if (!b) return;
     S.root.classList.toggle('hasst', !!d);
-    if (!d) { b.classList.remove('on'); return; }
-    b.innerHTML = '<i></i>' + ST3.map(function (x) { return '<button data-st="' + x[0] + '" class="' + x[0] + '">' + x[1] + '</button>'; }).join('');
+    if (!d) { b.classList.remove('on'); S.root.classList.remove('stneed'); return; }
+    var ICO = { go: '✓', skip: '✕', think: '?' };
+    b.innerHTML = '<i></i><span class="sthint"></span>' + ST3.map(function (x) { return '<button data-st="' + x[0] + '" class="' + x[0] + '"><b>' + ICO[x[0]] + '</b>' + x[1] + '</button>'; }).join('');
     var mark = function (instant) {
       var on = $('[data-st="' + d.status + '"]', b), i = $('i', b);
       $$('button', b).forEach(function (x) { x.classList.toggle('on', x === on); });
-      b.className = 'stbar on' + (on ? ' s-' + d.status : '');
+      var need = !d.status, soft = d.status === 'think';
+      b.className = 'stbar on' + (on ? ' s-' + d.status : '') + (need ? ' need' : '') + (soft ? ' soft' : '');
+      S.root.classList.toggle('stneed', need || soft);
+      var h = $('.sthint', b); if (h) h.textContent = need ? 'Отметьте решение — это нужно для статистики' : soft ? 'Решили? Отметьте «Участвуем» или «Не участвуем»' : '';
       if (!on) { i.style.opacity = '0'; return; }
       if (instant) i.style.transition = 'none';
       i.style.opacity = '1'; i.style.width = on.offsetWidth + 'px'; i.style.transform = 'translateX(' + on.offsetLeft + 'px)';
@@ -2593,6 +2619,7 @@
     $$('button', b).forEach(function (x) {
       x.onclick = function () {
         var k = x.getAttribute('data-st'); d.status = d.status === k ? '' : k; if (d.status) delete d.fresh; mark();
+        if (d.status === 'go' || d.status === 'skip') { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); setTimeout(function () { b.classList.remove('pop'); }, 500); }
         var sp = $('[data-stp]'); if (sp) { sp.className = 'pill st ' + d.status; sp.hidden = !d.status; sp.textContent = ST_K[d.status] || ''; }
         touch(d); toast(d.status ? 'Статус: ' + ST_K[d.status] : 'Статус снят');
       };
