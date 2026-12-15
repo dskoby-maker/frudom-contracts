@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 59;
+  var VER = 60;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -377,6 +377,7 @@
     '#fdc .stc button:hover,#fdc .hst button:hover{background:var(--card2)}#fdc .stc button:active,#fdc .hst button:active{transform:scale(.93)}',
     '#fdc .stc button.on,#fdc .hst button.on{background:var(--inv);color:var(--invt)}',
     '#fdc .stc button.won.on,#fdc .hst button.won.on{background:#33521C}#fdc .stc button.lost.on,#fdc .hst button.lost.on{background:#8F2715}#fdc .stc button.sent.on,#fdc .hst button.sent.on{background:var(--olive)}#fdc .stc button.skip.on,#fdc .hst button.skip.on{background:#7A1F1F;color:#fff}',
+    '#fdc .hst.sec{margin:0 0 12px}#fdc .hst.sec button{height:40px;font-size:14px}#fdc .src+.buy,#fdc .buy{display:inline-block;margin-top:4px;font-size:12px;font-weight:600;color:var(--olive);text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#fdc .buy:hover{text-decoration:underline}',
     '#fdc .hst{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 16px}#fdc .hst b{font-weight:500;opacity:.55;margin-left:6px}',
     '#fdc .pill.st.go{background:var(--inv);color:var(--invt)}#fdc .pill.st.sent{background:#E5E9D3;color:#4A5420}#fdc .pill.st.won{background:var(--okb);color:var(--ok)}#fdc .pill.st.lost{background:var(--badb);color:var(--bad)}#fdc .pill.st.skip{background:#7A1F1F;color:#fff}#fdc .card.skip{box-shadow:var(--gsh),0 0 0 2px #7A1F1F inset;background-image:linear-gradient(rgba(122,31,31,.07),rgba(122,31,31,.07))}#fdc .card.skip .t{color:#7A1F1F}#fdc .card.sgo{box-shadow:var(--gsh),0 0 0 2px #8DBA6A inset;background-image:linear-gradient(rgba(110,170,80,.10),rgba(110,170,80,.10))}#fdc .card.snone{box-shadow:var(--gsh),0 0 0 2px #E2C86A inset;background-image:linear-gradient(rgba(235,200,80,.11),rgba(235,200,80,.11))}#fdc .card.snone.fresh{box-shadow:var(--gsh),0 0 0 2px var(--olive) inset}',
     '#fdc textarea.inp.nt{flex:1;min-width:240px;min-height:34px;height:34px;padding:7px 13px;border-radius:11px;font-size:13.5px;line-height:1.4;resize:none;background:var(--sf)}',
@@ -933,7 +934,8 @@
       info: cleanInfo(d.info),
       status: ST_K[d.status] ? d.status : '', note: String(d.note || '').slice(0, 2000), months: num(d.months) > 0 ? Math.round(num(d.months)) : 0,
       logi: d.logi && typeof d.logi === 'object' ? { n: num(d.logi.n) || 0, p: num(d.logi.p) || 0 } : null,
-      qm: d.qm === 'qty' || d.qm === 'money' ? d.qm : '', use: num(d.use) > 0 && num(d.use) <= 100 ? num(d.use) : 0
+      qm: d.qm === 'qty' || d.qm === 'money' ? d.qm : '', use: num(d.use) > 0 && num(d.use) <= 100 ? num(d.use) : 0,
+      kind: d.kind === 'nonfood' || d.kind === 'food' ? d.kind : ''
     };
   }
   /* Описание контракта: только простые данные, не больше ~30 000 знаков. */
@@ -1724,7 +1726,7 @@
   /* Подставляет цены, где их нет: сначала то, что я выбирал раньше, потом уверенное совпадение по названию.
    * Цены, взятые с сайта, обновляет до свежих. Возвращает число изменённых позиций. */
   function fill(d) {
-    if (!S.idx.length) return 0;
+    if (!S.idx.length || nfOf(d)) return 0; /* «Не продукты»: цены только из интернета (файл/вручную), свои прайсы не подставляем */
     var n = 0, names = {};
     d.items.forEach(function (it) { var k = norm(it.name); names[k] = (names[k] || 0) + 1; });
     d.items.forEach(function (it) {
@@ -2654,6 +2656,7 @@
       inPage ? null : d.fresh ? { t: 'Убрать «Новый от Claude»', fn: function () { delete d.fresh; touch(d); re(); } }
         : { t: 'Пометить как новый', fn: function () { d.fresh = 1; touch(d); re(); } },
       connected() && v.items.length ? { t: wOn ? 'Не следить за победителем' : 'Предложить поставку победителю', k: 'наши ' + fnum(v.share * 100, 0) + '%', fn: function () { wToggle(d); re(); } } : null,
+      { t: nfOf(d) ? 'Перенести в «Продукты»' : 'Перенести в «Не продукты»', k: d.kind ? 'вручную' : 'сейчас сам', fn: function () { var to = nfOf(d) ? 'food' : 'nonfood'; d.kind = to; touch(d); re(); toast(to === 'nonfood' ? 'Перенесено в «Не продукты»' : 'Перенесено в «Продукты»'); } },
       '-',
       { t: 'Скопировать сводку для MAX', fn: function () { copyText(sumText(d), 'Сводка скопирована — вставьте в MAX'); } },
       { t: 'Скопировать список товаров', k: 'для закупщика', fn: function () { copyText(listText(d), 'Список скопирован'); } },
@@ -2749,10 +2752,31 @@
     ctxShow(e.clientX, e.clientY, title, items);
   }
 
+  /* ───────── «Продукты» / «Не продукты» (VER 60) ─────────
+   * Не продукты: d.kind = 'nonfood' (из файла или меню) или сам: продуктов (mkCat ≠ «прочее») < 20% суммы. */
+  var NFC = {};
+  function nfOf(d) {
+    if (!d) return false;
+    if (d.kind === 'nonfood') return true; if (d.kind === 'food') return false;
+    var k = d.number + '|' + d.items.length + '|' + (d.items[0] ? d.items[0].name : '');
+    if (NFC[k] !== undefined) return NFC[k];
+    var all = 0, food = 0;
+    d.items.forEach(function (it) { var v = (num(it.quantity) || 1) * (num(it.unit_price) || 0) || 1; all += v; if (mkCat(it.name) !== 'other') food += v; });
+    var r = all > 0 && food / all < 0.2 && !/продукт\S* питан|питани[ея]|овощ|фрукт|молоч|мяс|рыб|бакале/i.test(String(d.title || ''));
+    return (NFC[k] = r);
+  }
+  function secHtml() {
+    var a = 0, b = 0; Object.keys(S.db).forEach(function (k) { if (nfOf(S.db[k])) b++; else a++; });
+    if (!b && S.sec !== 'nf') return '';
+    return '<div class="hst sec" data-sec><button data-sc="" class="' + (S.sec !== 'nf' ? 'on' : '') + '">Продукты<b>' + a + '</b></button>' +
+      '<button data-sc="nf" class="' + (S.sec === 'nf' ? 'on' : '') + '" title="Хозтовары, инвентарь и прочее не из еды — закупочные цены только из интернета, со ссылкой где купить">Не продукты<b>' + b + '</b></button></div>';
+  }
+  function secCount() { var n = 0; Object.keys(S.db).forEach(function (k) { if (nfOf(S.db[k]) === (S.sec === 'nf')) n++; }); return n; }
   /* ───────── главная ───────── */
   function list() {
     var q = norm(S.q);
     return Object.keys(S.db).map(function (k) { return S.db[k]; }).filter(function (d) {
+      if (nfOf(d) !== (S.sec === 'nf')) return false;
       if (S.hst === 'new') { if (!d.fresh) return false; } else if (S.hst && (d.status || '') !== (S.hst === '-' ? '' : S.hst)) return false;
       return !q || norm(d.title + ' ' + d.customer + ' ' + d.number + ' ' + (d.note || '')).indexOf(q) >= 0;
     }).map(function (d) { return { d: d, v: sortVal(d, S.sort) }; }).sort(function (a, b) {
@@ -2830,7 +2854,7 @@
       appHint() +
       '<div class="aihome">' + (aiOn() ? '<span class="dt on"></span>Разбор ИИ подключён · <button class="lnkb" data-aiset>настройки</button>' : '<span class="dt"></span>Разбор ИИ для архивов 223-ФЗ · <button class="lnkb" data-aiset>подключить Claude</button>') + '</div>' +
       '<input type="file" accept=".json,application/json,.txt,.zip,application/zip" multiple hidden data-file></div>' +
-      (all ? '<div class="bar"><h2>Расчёты <span class="mut" style="font-weight:600">' + all + '</span></h2>' +
+      (all ? secHtml() + '<div class="bar"><h2>' + (S.sec === 'nf' ? 'Не продукты' : 'Расчёты') + ' <span class="mut" style="font-weight:600">' + secCount() + '</span></h2>' +
         (all > 1 ? sortHtml() : '') + (all > 4 ? '<label class="find">' + IC.find + '<input class="inp" data-q placeholder="Поиск по названию или заказчику" value="' + esc(S.q) + '"></label>' : '') + '</div>' +
         hstHtml() + '<div class="grid" data-grid>' + (ids.length ? ids.map(cardHtml).join('') : '<div class="empty">Ничего не нашлось</div>') + '</div>' :
         '<div class="empty">Здесь появятся ваши расчёты.<br>Сохраняются на этом устройстве' + (connected() ? ' и в таблице «Контракты ФД»' : '') + '.</div>') +
@@ -2861,7 +2885,7 @@
     fpWatch(dz, IC.up.replace('width="24" height="24"', 'width="16" height="16"') + '<b>Загрузить файл закупки</b>', '', function () { fi.click(); });
   }
   function hstHtml() {
-    var n = {}, all = 0, fr = 0; Object.keys(S.db).forEach(function (k) { var s = S.db[k].status || '-'; n[s] = (n[s] || 0) + 1; all++; if (S.db[k].fresh) fr++; });
+    var n = {}, all = 0, fr = 0; Object.keys(S.db).forEach(function (k) { if (nfOf(S.db[k]) !== (S.sec === 'nf')) return; var s = S.db[k].status || '-'; n[s] = (n[s] || 0) + 1; all++; if (S.db[k].fresh) fr++; });
     var keys = ST.map(function (x) { return x[0]; }).filter(function (k) { return n[k]; });
     if (!keys.length && !fr) return '';
     if (S.hst === 'new' ? !fr : S.hst && !n[S.hst]) S.hst = '';
@@ -2871,6 +2895,7 @@
       (n['-'] ? '<button data-h="-" class="' + (S.hst === '-' ? 'on' : '') + '">Без статуса<b>' + n['-'] + '</b></button>' : '') + '</div>';
   }
   function bindCards() {
+    $$('[data-sc]').forEach(function (b) { b.onclick = function () { S.sec = b.getAttribute('data-sc'); ls('fdc-sec', S.sec || null); S.hst = ''; home(true); }; });
     $$('[data-h]').forEach(function (b) { b.onclick = function () { S.hst = b.getAttribute('data-h'); $$('[data-h]').forEach(function (x) { x.classList.toggle('on', x === b); }); var g = $('[data-grid]'), l = list(); g.innerHTML = l.length ? l.map(cardHtml).join('') : '<div class="empty">Ничего не нашлось</div>'; bindCards(); }; }); $$('[data-open]').forEach(function (b) { b.onclick = function () { go(b.getAttribute('data-open')); }; }); }
 
   /* ───────── расчёт контракта ───────── */
@@ -3026,6 +3051,7 @@
   function srcHtml(it) {
     if (it.purchase_price === null) {
       var n = S.idx.length ? suggest(it, '', '', 5).length : 0;
+      if (S.cur && nfOf(S.db[S.cur])) return '<button class="src find" data-pick><i class="d"></i><span>Найти цену в интернете</span></button>';
       return '<button class="src find" data-pick><i class="d"></i><span>' + (S.idx.length ? (n ? 'Подобрать · похожих ' + n + (n >= 5 ? '+' : '') : 'Найти цену') : 'Найти цену') + '</span></button>';
     }
     var s = it.src || { kind: 'hand' };
@@ -3034,6 +3060,7 @@
     var ubad = !s.conv && s.unit && it.unit && unitN(s.unit) !== unitN(it.unit);
     var warn = ubad ? ' title="Единица цены — «' + esc(s.unit) + '», в закупке — «' + esc(it.unit) + '»"' : ' title="' + esc(txt) + '"';
     return '<button class="src' + (s.auto ? ' auto' : '') + '" data-pick' + warn + '><i class="d"></i><div style="min-width:0"><span>' + esc(txt) + '</span>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div></button>' +
+      (s.kind === 'web' && /^https?:\/\//i.test(s.url || '') ? '<a class="buy" href="' + esc(s.url) + '" target="_blank" rel="noopener" title="Где купить: ' + esc(s.url) + '">Где купить: ' + esc(s.shop || webHost(s.url)) + ' ↗</a>' : '') +
       (s.conv ? '<span class="cvn">пересчёт: ' + esc(s.conv) + '</span>' : ubad ? '<span class="ul">цена за «' + esc(s.unit) + '», нужна за «' + esc(it.unit) + '»</span>' : '');
   }
   function lines(anim) {
@@ -4241,6 +4268,7 @@
     /* старый адрес скрипта (Code.gs v1, другой проект) → новый (18.11.2026) */
     if (MOVED[S.api]) S.api = MOVED[S.api];
     S.pass = ls(LS.pass);
+    S.sec = ls('fdc-sec') === 'nf' ? 'nf' : '';
     S.sort = ls('fdc-sort') || 'dl'; if (!SORTS.some(function (x) { return x[0] === S.sort; })) S.sort = 'dl';
     var th = ls('fdc-theme'); S.dark = th ? th === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     S.root.classList.toggle('dark', S.dark);
