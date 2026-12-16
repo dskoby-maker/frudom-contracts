@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 63;
+  var VER = 64;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -204,6 +204,7 @@
     '#fdc .tile.big.pos{background:#33521C}#fdc button.tile.big.pos:hover{background:#2A4616}',
     '#fdc .tile.big.neg{background:#8F2715}#fdc button.tile.big.neg:hover{background:#7D2010}',
     '#fdc .note{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-radius:18px;padding:13px 16px;margin-top:12px;font-size:14px;background:var(--warnb);color:#5A3B05;animation:fdc-up .5s var(--e) both}',
+    '#fdc .note.uv{display:block;background:#F6DCD9;color:#6B1A12;border:1px solid #E5A79F;line-height:1.5}#fdc .note.uv b{display:block;margin-bottom:4px;font-size:15px}#fdc .note.uv .uvr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}#fdc .note.uv .uvr .mi{width:150px;height:36px}#fdc .note.uv .uvx{margin-top:8px;font-size:13px;opacity:.85}#fdc.dark .note.uv{background:#4a2420;color:#f5c9c2;border-color:#7a3a32}',
     '#fdc .note.info{background:var(--card);color:var(--mut)}',
     '#fdc .note .btn{height:36px;border-radius:12px;background:var(--fld)}',
     '#fdc .note .sp{min-width:8px}',
@@ -965,7 +966,8 @@
       status: ST_K[d.status] ? d.status : '', note: String(d.note || '').slice(0, 2000), months: num(d.months) > 0 ? Math.round(num(d.months)) : 0,
       logi: d.logi && typeof d.logi === 'object' ? { n: num(d.logi.n) || 0, p: num(d.logi.p) || 0 } : null,
       qm: d.qm === 'qty' || d.qm === 'money' ? d.qm : '', use: num(d.use) > 0 && num(d.use) <= 100 ? num(d.use) : 0,
-      kind: d.kind === 'nonfood' || d.kind === 'food' ? d.kind : ''
+      kind: d.kind === 'nonfood' || d.kind === 'food' ? d.kind : '',
+      usum: num(d.usum) > 0 ? num(d.usum) : 0, usrc: String(d.usrc || '').slice(0, 200)
     };
   }
   /* Описание контракта: только простые данные, не больше ~30 000 знаков. */
@@ -1232,7 +1234,8 @@
     return {
       schema: 'frudom-contract-v1', number: number, title: title || 'Закупка ' + number, customer: joint.length > 1 ? 'Совместная закупка: ' + joint.length + ' ' + plural(joint.length, 'заказчик', 'заказчика', 'заказчиков') : shortOrg(custFull), nmck: nmck, tax_percent: 8, logistics: 0,
       deadline: msk(dlRaw), url: 'https://zakupki.gov.ru/epz/order/notice/' + (/конкурс/i.test(get(/^Способ определения/)) ? 'ok20' : /котиров/i.test(get(/^Способ определения/)) ? 'ezk20' : 'ea20') + '/view/common-info.html?regNumber=' + number, items: items,
-      info: { src: 'notice', term: term, facts: F, flags: flags, points: pts }, unitMode: unitMode
+      info: { src: 'notice', term: term, facts: F, flags: flags, points: pts }, unitMode: unitMode,
+      usum: unitMode ? Math.round(items.reduce(function (a, x) { return a + (num(x.unit_price) || 0); }, 0) * 100) / 100 : 0, usrc: unitMode ? 'цены из извещения ЕИС' : ''
     };
   }
   /* Word (.docx/.odt) и Excel (.xlsx) → текст: таблицы строками через « | » */
@@ -1367,6 +1370,7 @@
     'Поля: schema="frudom-contract-v1"; number (номер закупки строкой); title (коротко: что и кому); customer (краткое название заказчика); nmck (число); tax_percent=8; logistics=0; ' +
     'deadline (окончание подачи заявок, ГГГГ-ММ-ДДTЧЧ:ММ:00+03:00); url (ссылка на закупку или ""); ' +
     'items — массив {name, quantity, unit (кг, л, шт, уп…), unit_price (цена за единицу из обоснования НМЦК), purchase_price:null, note (одна строка: сорт, фасовка), spec (полный текст требований ТЗ к позиции)}; ' +
+    'ЕСЛИ закупка по цене за единицу (количество не определено, торги по сумме цен единиц): quantity:null, nmck — максимальное значение цены договора, unit_price — НАЧАЛЬНАЯ цена единицы ИЗ ИЗВЕЩЕНИЯ / документации о торгах (от неё считают снижение), а не из обоснования и не из ЕАИСТ; usum — «Начальная (максимальная) сумма цен единиц» из извещения числом (сумма unit_price обязана с ней совпасть), usrc — из какого документа она взята. Если извещение не прочитано или суммы не сходятся — usum:0 и красный flag «Цены за единицу не сверены — не подавать заявку до сверки»; ' +
     'info — {summary (3–5 предложений: что, кому, сколько, как часто возить, как платят), verdict {level: ok|care|bad, text}, term (до какого числа действует контракт, с датой ДД.ММ.ГГГГ), ' +
     'facts [{k,v}] — закон, способ, площадка, только СМП, подача заявок, торги, итоги, обеспечение заявки и контракта в рублях, опыт, срок контракта, поставка (частота, срок после заявки, часы приёмки), приёмка (дни, документ о приёмке в ЕИС/на Портале), оплата, штрафы, пени, остаточный срок годности, упаковка, документы с товаром, машина и водитель, национальный режим, антидемпинг; ' +
     'flags [{level: red|yellow|green, title (до 60 знаков), why (почему важно и что делать)}] — все подводные камни: сроки поставки и приёмки, документ о приёмке в ЕИС, штрафы и пени в рублях, обеспечение, сроки оплаты, требования к товару, водителю и машине, противоречия между документами, много мелких поставок, позиции с ценой ниже рынка, сезонные товары, право менять объём, односторонний отказ; ' +
@@ -1460,7 +1464,7 @@
       var have = {}; (info.facts || []).forEach(function (f) { have[norm(f.k)] = 1; });
       info.facts = (info.facts || []).concat((bi.facts || []).filter(function (f) { return !have[norm(f.k)] && /ИКЗ|Контакт|полностью/.test(f.k); }));
       info.src = 'ai';
-      return { schema: 'frudom-contract-v1', number: base.number, title: j.title || base.title, customer: j.customer || base.customer, nmck: base.nmck, tax_percent: 8, logistics: 0, deadline: base.deadline || j.deadline, url: base.url, items: it, info: info };
+      return { schema: 'frudom-contract-v1', number: base.number, title: j.title || base.title, customer: j.customer || base.customer, nmck: base.nmck, tax_percent: 8, logistics: 0, deadline: base.deadline || j.deadline, url: base.url, items: it, info: info, usum: base.usum || j.usum || 0, usrc: base.usum ? base.usrc : j.usrc || '' };
     }
     j.items = j.items.filter(function (x) { return x && x.name && num(x.unit_price) !== null; }).map(function (x) { var q = num(x.quantity); if (!q || q <= 0) { x.quantity = 1; x.qe = true; } return x; });
     j.info = j.info || {}; j.info.src = 'ai';
@@ -1875,7 +1879,7 @@
   function device() { return standalone() ? 'приложение' : /android|iphone|ipad|mobile/i.test(navigator.userAgent) ? 'телефон' : 'компьютер'; }
   function histAdd(d) {
     var c = calc(d), now = nowIso(), last = S.hist[0];
-    var e = { k: d.number, t: d.title || 'Закупка ' + d.number, c: d.customer || '', n: d.nmck, at: now, p: c.full ? Math.round(c.profit) : null, m: c.full ? Math.round(c.margin * 1000) / 10 : null, x: d.cut, dv: device(), kn: c.known, all: d.items.length };
+    var e = { k: d.number, t: d.title || 'Закупка ' + d.number, c: d.customer || '', n: d.nmck, at: now, p: c.full && !c.unv ? Math.round(c.profit) : null, m: c.full && !c.unv ? Math.round(c.margin * 1000) / 10 : null, x: d.cut, dv: device(), kn: c.known, all: d.items.length };
     /* тот же расчёт в течение 10 минут — обновляем запись, а не плодим новые */
     if (last && last.k === e.k && Date.now() - Date.parse(last.at) < 10 * 60e3) S.hist[0] = e; else S.hist.unshift(e);
     S.hist = S.hist.slice(0, 400);
@@ -2462,7 +2466,17 @@
     var W = sh.reduce(function (a, x) { return a + x; }, 0) || 1;
     return sh.map(function (x) { return x / W; });
   }
-  function calc(d) {
+  /* Сверка цен «по цене за единицу» (после ошибки с зоопарком, 16.12.2026): торгуются по сумме цен за единицу,
+   * поэтому сумма unit_price в строках должна совпасть с «Начальной суммой цен единиц» из извещения/протокола (d.usum).
+   * Не вписана — 'none', не совпала — 'bad': прибыль и порог без убытка не показываются. */
+  function uChk(d) {
+    if (!d || !d.items || !d.items.length || !d.items.every(function (x) { return x.qe; })) return null;
+    var s = d.items.reduce(function (a, x) { return a + (num(x.unit_price) || 0); }, 0), u = num(d.usum);
+    if (!(u > 0)) return d.info && d.info.src === 'notice' ? { st: 'ok', s: s, u: s, auto: 1 } : { st: 'none', s: s }; /* цены взяты прямо из извещения ЕИС */
+    return { st: Math.abs(s - u) <= Math.max(0.05, u * 0.005) ? 'ok' : 'bad', s: s, u: u, r: s / u };
+  }
+  function calc(d) { var o = calc0(d); o.chk = uChk(d); o.unv = !!(o.chk && o.chk.st !== 'ok'); return o; }
+  function calc0(d) {
     var k = 1 - (d.cut || 0) / 100, tax = (num(d.tax_percent) === null ? 8 : num(d.tax_percent)) / 100, log = d.logistics || 0;
     var o = { k: k, tax: tax, log: log, lines: [], sum: 0, rev: 0, cost: 0, known: 0, kRev: 0, miss: 0, minus: 0 };
     if (qMode(d)) {
@@ -2839,9 +2853,9 @@
       case 'upd': return t(d.updated);
       case 'nmck': return num(d.nmck);
       case 'nmcka': var n = num(d.nmck); return n === null ? null : -n;
-      case 'profit': c = calc(d); return c.known ? c.profit + (c.full ? 1e12 : 0) : null;
-      case 'margin': c = calc(d); return c.known ? c.margin + (c.full ? 1e3 : 0) : null;
-      case 'roi': c = calc(d); return c.roi === null ? null : c.roi + (c.full ? 1e6 : 0);
+      case 'profit': c = calc(d); return c.known && !c.unv ? c.profit + (c.full ? 1e12 : 0) : null;
+      case 'margin': c = calc(d); return c.known && !c.unv ? c.margin + (c.full ? 1e3 : 0) : null;
+      case 'roi': c = calc(d); return c.roi === null || c.unv ? null : c.roi + (c.full ? 1e6 : 0);
       case 'ours': var v = vegOf(d); return v.items.length ? v.share * 1e12 + v.sum : 0;
       case 'prices': return d.items.length ? calc(d).known / d.items.length : null;
       case 'term': var m = termOf(d); return m ? -m.t : null;
@@ -2876,8 +2890,8 @@
       '<div><div class="t">' + esc(d.title || 'Закупка ' + d.number) + '</div><div class="c">' + esc(d.customer || '№ ' + d.number) + '</div>' + (d.added ? '<div class="c dz">разбор ' + esc(dtRu(d.added)) + '</div>' : '') + '</div>' +
       '<div style="display:flex;gap:6px;flex-wrap:wrap">' + (d.fresh ? '<span class="pill nw" title="Добавил Claude, вы ещё не открывали"><i></i>Новый от Claude</span>' : '') + (dl ? '<span class="pill ' + dl.cls + '" title="' + esc(dl.full) + '">' + esc(dl.txt) + '</span>' : '') +
       '<span class="pill">−' + fnum(d.cut || 0, 1) + '%</span>' + sortPill(d) + (function () { var v = vegOf(d); return v.items.length && v.share < 0.999 ? '<span class="pill veg" title="Наши позиции (овощи, фрукты): ' + rub(v.sum) + (wWant(d) ? ' · следим за победителем' : '') + '">наши ' + fnum(v.share * 100, 0) + '%' + (wWant(d) ? ' ✓' : '') + '</span>' : ''; })() + (d.status ? '<span class="pill st ' + d.status + '">' + esc(ST_K[d.status]) + '</span>' : '') + (d.note ? '<span class="pill" title="' + esc(d.note) + '">заметка</span>' : '') + '</div>' +
-      '<div class="nums"><div><small>НМЦК</small><b>' + rub(d.nmck) + '</b></div><div style="text-align:right"><small>' + (c.full ? 'Прибыль' : 'Цены: ' + c.known + ' из ' + d.items.length) + '</small>' +
-      (c.full ? '<b class="' + (c.profit < 0 ? 'neg' : 'pos') + '">' + rub(c.profit) + '</b>' : '<b class="mut">—</b>') + '</div></div>' +
+      '<div class="nums"><div><small>НМЦК</small><b>' + rub(d.nmck) + '</b></div><div style="text-align:right"><small>' + (c.unv ? 'Цены не сверены' : c.full ? 'Прибыль' : 'Цены: ' + c.known + ' из ' + d.items.length) + '</small>' +
+      (c.unv ? '<b class="neg">' + (c.chk.st === 'bad' ? 'не совпадают' : 'сверьте') + '</b>' : c.full ? '<b class="' + (c.profit < 0 ? 'neg' : 'pos') + '">' + rub(c.profit) + '</b>' : '<b class="mut">—</b>') + '</div></div>' +
       '<div class="prog"><i style="width:' + Math.round(share * 100) + '%"></i></div></button>';
   }
   function home(quiet) {
@@ -3046,7 +3060,8 @@
     if (c.um) L.push('Цена за единицу: снижение ' + fnum(d.cut || 0, 1) + '% · количество не указано — выручка по заявкам ≈ ' + rub(c.rev) + ' (' + fnum(c.um.use, 0) + '% от НМЦК)');
     else L.push('Снижение ' + fnum(d.cut || 0, 1) + '% → цена ' + rub(c.rev));
     L.push('Закупка: ' + rub(c.cost) + (c.full ? '' : ' (цены у ' + c.known + ' из ' + d.items.length + ')') + ' · налог ' + fnum(c.tax * 100, 1) + '%: ' + rub(c.taxSum) + (c.log ? ' · логистика: ' + rub(c.log) : ''));
-    L.push('Прибыль: ' + rub(c.profit) + ' · маржа ' + fnum(c.margin * 100, 1) + '%' + (c.roi !== null ? ' · ROI ' + fnum(c.roi * 100, 1) + '% на вложенные' : ''));
+    if (c.unv) L.push('⚠ Цены за единицу не сверены с извещением — прибыль не считаю, заявку не подавать до сверки.');
+    else L.push('Прибыль: ' + rub(c.profit) + ' · маржа ' + fnum(c.margin * 100, 1) + '%' + (c.roi !== null ? ' · ROI ' + fnum(c.roi * 100, 1) + '% на вложенные' : ''));
     var mo = monthsOf(d); if (mo) L.push('В месяц (' + mo.n + ' мес.): чистыми ' + rub(c.profit / mo.n) + ' · закупка ' + rub(c.cost / mo.n));
     if (c.be !== null) L.push(c.be > 0 ? 'Без убытка можно снижать до ' + fnum(Math.floor(c.be * 1000) / 10, 1) + '%' + (c.um ? '' : ' (мин. цена ' + rub(c.sum * (1 - c.be)) + ')') : 'Убыток даже без снижения');
     if (pts.length) { L.push(''); L.push('Доставка:'); pts.forEach(function (p, j) { L.push((j + 1) + ') ' + (p.address || p.name) + (p.note ? ' — ' + p.note : '')); }); }
@@ -3197,6 +3212,14 @@
     tw($('[data-v="margin"]', M), c.margin * 100, function (v) { return 'маржа ' + fnum(v, 1) + '% от выручки'; });
     var ro = $('[data-v="roi"]', M);
     if (ro) { ro.hidden = c.roi === null; if (c.roi !== null) tw(ro, c.roi * 100, function (v) { return 'ROI ' + fnum(v, 1) + '% на вложенные'; }); }
+    if (c.unv) { /* цены не сверены — никаких цифр прибыли, чтобы по ним не подали заявку */
+      var pv = $('[data-v="profit"]', M), mv = $('[data-v="margin"]', M);
+      big.classList.remove('pos'); big.classList.add('neg');
+      pv._v = undefined; pv.textContent = 'не считаю'; mv._v = undefined; mv.textContent = c.chk.st === 'bad' ? 'цены не совпадают с извещением' : 'цены не сверены с извещением';
+      if (ro) ro.hidden = true;
+      bel.innerHTML = '<span class="neg">Порог без убытка не считаю: ' + (c.chk.st === 'bad' ? 'цены в строках не совпадают с извещением' : 'цены за единицу не сверены с извещением') + ' — см. красную плашку ниже.</span>';
+      tg._h = ''; tg.innerHTML = ''; if (ac) { ac._h = ''; ac.innerHTML = ''; }
+    }
     var pm = $('[data-pm]', M), mo = monthsOf(d), ph;
     ph = mo ? '<button class="pmh" data-pmset title="Изменить число месяцев">В месяц · ' + mo.n + ' мес.' + (mo.own ? '' : ' <span>' + esc(mo.how) + '</span>') + ' <i>изменить</i></button>' +
       '<div class="pmc' + (c.profit < 0 ? ' neg' : ' pos') + '"><small>Чистыми в месяц</small><b>' + rub(c.profit / mo.n) + '</b></div>' +
@@ -3204,7 +3227,8 @@
       '<div class="pmc"><small>Выручка в месяц</small><b>' + rub(c.rev / mo.n) + '</b></div>' +
       (c.log ? '<div class="pmc"><small>Логистика в месяц</small><b>' + rub(c.log / mo.n) + '</b></div>' : '')
       : '<button class="pmh" data-pmset>Посчитать в месяц — <i>впишите срок поставок</i></button>';
-    if (pm._h !== ph) { pm._h = ph; pm.innerHTML = ph; $('[data-pmset]', pm).onclick = function () { monthsDlg(d); }; }
+    if (c.unv) ph = '<div class="pmh">В месяц — появится после сверки цен с извещением</div>';
+    if (pm._h !== ph) { pm._h = ph; pm.innerHTML = ph; var pms = $('[data-pmset]', pm); if (pms) pms.onclick = function () { monthsDlg(d); }; }
     $$('.tile b', M).forEach(function (b) { b.classList.toggle('long', b.textContent.length > 11); });
     var w = $('[data-warn]', M), wh = '';
     if (c.miss && S.idx.length) wh = '<div class="note"><span>Нет закупочной цены у ' + c.miss + ' ' + plural(c.miss, 'позиции', 'позиций', 'позиций') + '.</span><span class="sp"></span><button class="btn sec" data-showmiss style="height:34px">Показать</button></div>';
@@ -3219,12 +3243,22 @@
         '<input class="mi" data-usei inputmode="decimal" value="' + fnum(c.um.use, 0) + '" title="Свой процент"><span>%</span><span class="sp"></span><button class="lnkb" data-qm="qty">считать по количеству</button></div>' +
         (ww && c.full ? '<div class="umw ' + (ww.m < 0 ? 'neg' : '') + '">Если будут заказывать в основном «' + esc(wit.name) + '» — маржа ' + fnum(ww.m * 100, 1) + '%' + (ww.m < 0 ? ' (в минус). Проверьте цену этой позиции: заказчик сам решает, что и сколько брать.' : '. Это худший случай по набору заказов.') + '</div>' : '') + '</div>' + wh;
     } else if (qes) wh = '<div class="note"><span>Заказчик не указал количество у ' + qes + ' ' + plural(qes, 'позиции', 'позиций', 'позиций') + ' (оплата по цене за единицу). Впишите примерное количество за весь срок — поле «примерно» в строке' + (d.info && d.info.src === 'ai' ? '' : ', или нажмите «Разбор ИИ» — он поищет объёмы в документах') + '.</span>' + (num(d.nmck) > 0 ? '<span class="sp"></span><button class="btn sec" data-qm="money" style="height:34px">Считать по деньгам контракта</button>' : '') + '</div>' + wh;
+    if (c.unv) {
+      var ck = c.chk, uv = ck.st === 'bad'
+        ? '<b>Цены в строках не совпадают с извещением — не подавайте заявку.</b>Сумма цен за единицу в строках — <b style="display:inline">' + rubk(ck.s) + '</b>, а начальная сумма цен единиц' + (d.usrc ? ' (' + esc(d.usrc) + ')' : '') + ' — <b style="display:inline">' + rubk(ck.u) + '</b>, то есть в строках цены ' + (ck.r > 1 ? 'в ' + fnum(ck.r, 2) + ' раза выше' : 'в ' + fnum(1 / ck.r, 2) + ' раза ниже') + '. Скорее всего, в файл попали не те цены (например, из обоснования, а не начальные цены торгов). Снижение на торгах считают от суммы из извещения, поэтому прибыль по этим ценам неверная — я её не показываю. Попросите Claude переделать файл по ценам из извещения.'
+        : '<b>Цены за единицу не сверены с извещением — прибыль не считаю.</b>В закупке по цене за единицу торгуются по сумме цен единиц, и снижение считают от неё. Найдите в извещении или протоколе строку «Начальная (максимальная) сумма цен единиц» и впишите её сюда — сайт сверит её с ценами в строках (сейчас их сумма ' + rubk(ck.s) + '). Пока суммы не совпадут, прибыль и порог без убытка не показываются.';
+      wh = '<div class="note uv">' + uv + '<div class="uvr"><span>Сумма цен единиц из извещения:</span><input class="mi" data-usum inputmode="decimal" placeholder="например, 15 042,98" value="' + (ck.u ? moneyShow(ck.u) : '') + '"><button class="btn sec" data-usumok>Сверить</button></div>' +
+        '<div class="uvx">Это защита после ошибки с зоопарком (декабрь 2026): там в файл попали цены в 1,84 раза выше настоящих.</div></div>' + wh;
+    }
     var autos = d.items.filter(function (x) { return x.src && x.src.auto; }).length;
     if (autos) wh += '<div class="note info"><span>' + autos + ' ' + plural(autos, 'цена подобрана', 'цены подобраны', 'цен подобрано') + ' по похожему названию — проверьте (жёлтая подпись под ценой).</span></div>';
     if (w.innerHTML !== wh) {
       w.innerHTML = wh;
       var sm = $('[data-showmiss]', w); if (sm) sm.onclick = function () { S.filter = 'miss'; lines(true); seg(); $('[data-lines]').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); };
       var cn = $('[data-conn]', w); if (cn) cn.onclick = pstDlg;
+      var usi = $('[data-usum]', w), uso = $('[data-usumok]', w);
+      if (usi) { moneyIn(usi); var usGo = function () { var v = num(usi.value); if (!(v > 0)) { usi.focus(); return; } d.usum = v; d.usrc = 'вписано вручную'; touch(d); lines(false); upd(); var k2 = uChk(d); toast(k2 && k2.st === 'ok' ? 'Цены сходятся с извещением — прибыль посчитана' : 'Цены не совпадают с извещением — прибыль не показываю'); };
+        uso.onclick = usGo; usi.onkeydown = function (e) { if (e.key === 'Enter') usGo(); }; }
       $$('[data-qm]', w).forEach(function (b) { b.onclick = function () { d.qm = b.getAttribute('data-qm'); touch(d); lines(false); upd(); }; });
       $$('[data-use]', w).forEach(function (b) { b.onclick = function () { d.use = Number(b.getAttribute('data-use')); touch(d); lines(false); upd(); }; });
       var ui = $('[data-usei]', w); if (ui) { ui.onchange = function () { var v = num(ui.value); if (v !== null && v > 0 && v <= 100) { d.use = v; touch(d); lines(false); upd(); } else ui.value = fnum(useOf(d), 0); }; ui.onkeydown = function (e) { if (e.key === 'Enter') ui.blur(); }; }
@@ -3233,6 +3267,7 @@
     $('[data-cnt="minus"]', M).textContent = c.minus || '';
     S.fpHtml = '<span>' + (c.full ? 'Прибыль' : 'Прибыль по ' + c.known + '/' + d.items.length) + '</span><b>' + rub(c.profit) + '</b><span class="fs">·</span><span>маржа ' + fnum(c.margin * 100, 1) + '%</span>' + (c.roi !== null ? '<span class="fs">·</span><span>ROI ' + fnum(c.roi * 100, 1) + '%</span>' : '') + '<span class="fs">·</span><span>−' + fnum(d.cut || 0, 1) + '%</span>';
     S.fpCls = c.profit < 0 && c.known ? 'neg' : c.full ? 'pos' : '';
+    if (c.unv) { S.fpHtml = '<span>Цены не сверены с извещением</span><span class="fs">·</span><span>прибыль не считаю</span>'; S.fpCls = 'neg'; }
     if (S.cur) fpSet(S.fpHtml, S.fpCls);
     $$('.quick button', M).forEach(function (bb) { bb.classList.toggle('on', Number(bb.getAttribute('data-q')) === d.cut); });
     updLines(c);
@@ -3247,6 +3282,7 @@
       if (c.um && qv && l.vol !== undefined) { var vv = qty(Math.round(l.vol)); qv.textContent = qTyped(it) ? 'примерно' : 'по деньгам'; if (qi) qi.placeholder = vv; }
       var lp = $('[data-lp]', row), lm = $('[data-lm]', row), lb = $('[data-lb]', row);
       if (l.pr === null) { lp.className = 'mut'; lp._v = undefined; lp.textContent = '—'; lm.textContent = 'нет закупочной цены'; lb.style.width = '0'; return; }
+      if (c.unv) { lp.className = 'mut'; lp._v = undefined; lp.textContent = '—'; lm.textContent = 'цены не сверены'; lb.style.width = '0'; return; }
       lp.className = l.pr < 0 ? 'neg' : 'pos';
       tw(lp, l.pr, rub);
       lm.textContent = 'маржа ' + fnum(l.m * 100, 1) + '%';
@@ -4091,7 +4127,8 @@
     return {
       schema: 'frudom-contract-v1', number: r.id, title: pkTitle(r), customer: r.c || '', nmck: num(r.nmck) || 0, tax_percent: 8, logistics: 0, deadline: r.dl || '', url: r.url || '',
       items: (r.items || []).map(function (x) { var q = num(x[1]), p = num(x[3]), s = num(x[4]); return { name: x[0], quantity: q || 1, unit: x[2] || 'шт', unit_price: p !== null ? p : (s && q ? Math.round(s / q * 100) / 100 : s || 0), purchase_price: null, qe: !q }; }),
-      info: { summary: 'Закупка из подборки Claude (Контур.Закупки, ' + (r.found || '') + '). Состав и цены — с площадки; документы (ТЗ, проект контракта) посмотрите сами или загрузите архив для разбора ИИ.', facts: facts, points: r.place ? [{ name: 'Место поставки', address: r.place }] : [] }
+      info: { summary: 'Закупка из подборки Claude (Контур.Закупки, ' + (r.found || '') + '). Состав и цены — с площадки; документы (ТЗ, проект контракта) посмотрите сами или загрузите архив для разбора ИИ.', facts: facts, points: r.place ? [{ name: 'Место поставки', address: r.place }] : [] },
+      usum: (r.items || []).length && (r.items || []).every(function (x) { return !num(x[1]); }) ? Math.round((r.items || []).reduce(function (a, x) { return a + (num(x[3]) || 0); }, 0) * 100) / 100 : 0, usrc: 'цены с площадки (Контур.Закупки)'
     };
   }
   function pkTn(id) {
