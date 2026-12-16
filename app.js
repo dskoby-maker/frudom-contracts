@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 61;
+  var VER = 62;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -173,6 +173,14 @@
     '#fdc .adv{display:inline-flex;align-items:center;gap:6px;font-weight:650;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--card)}#fdc .adv i{width:8px;height:8px;border-radius:50%;background:currentColor}',
     '#fdc .adv.hi{background:var(--okb);color:var(--ok)}#fdc .adv.mid{background:var(--warnb);color:var(--warn)}#fdc .adv.lo{background:var(--badb);color:var(--bad)}',
     '#fdc .pkadv{margin:10px 0 2px;font-size:14px;line-height:1.5}#fdc .pkadv .mut.sm{margin-top:3px}',
+    '#fdc .hcb{margin-top:14px;padding-top:12px;border-top:1px solid var(--ln,rgba(0,0,0,.08));font-size:14px;line-height:1.45}#fdc .hcb:empty{display:none}',
+    '#fdc .hch{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}#fdc .hch b{font-size:15px}',
+    '#fdc .hcsum{margin:0 0 8px}#fdc .hcl{display:flex;flex-direction:column;gap:4px}',
+    '#fdc .hcr{display:grid;grid-template-columns:76px 1fr auto;gap:2px 10px;align-items:baseline;padding:7px 8px;border-radius:10px;cursor:pointer;text-align:left;background:transparent;border:0;color:inherit;font:inherit;width:100%}',
+    '#fdc .hcr:hover{background:var(--glass,rgba(0,0,0,.04))}#fdc .hcr .d{opacity:.65;font-size:13px}#fdc .hcr .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#fdc .hcr .c{font-weight:600;white-space:nowrap}#fdc .hcr .s{grid-column:2/4;font-size:12.5px;opacity:.7}',
+    '#fdc .hcf{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}',
+    '@media(max-width:600px){#fdc .hcr{grid-template-columns:62px 1fr auto;padding:7px 4px}}',
     '#fdc .outb{margin:14px 0 0;padding:16px 18px;border-radius:20px;background:var(--card)}#fdc .outh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#fdc .outh .hst{margin:0}',
     '#fdc .outf{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;align-items:flex-end}#fdc .outf label{display:flex;flex-direction:column;gap:4px}#fdc .outf label.wide{flex:1;min-width:220px}#fdc .outf small{color:var(--mut);font-size:12px}',
     '#fdc .outf .cutbox{height:42px;font-size:20px;background:var(--sf)}#fdc .outf .cutbox input{width:64px;font-size:20px}#fdc .outb .hst button.on{background:var(--inv);color:var(--invt)}',
@@ -2949,7 +2957,7 @@
       '<div class="quick">' + [0, 5, 10, 15, 20, 25, 30].map(function (v) { return '<button data-q="' + v + '">' + v + '%</button>'; }).join('') + '</div></div>' +
       '<div class="rng"><div class="tr"></div><div class="be" data-be></div><input type="range" min="0" max="50" step="0.5" value="' + Math.min(50, d.cut || 0) + '" data-cut aria-label="Снижение"></div>' +
       '<div class="scale"><span>0%</span><span>10%</span><span>20%</span><span>30%</span><span>40%</span><span>50%</span></div>' +
-      '<div class="bel" data-bel></div><div class="advc" data-advc></div><div class="tgm" data-tgm></div>' +
+      '<div class="bel" data-bel></div><div class="advc" data-advc></div><div class="tgm" data-tgm></div><div class="hcb" data-hc></div>' +
       '<div class="tiles">' +
       '<label class="tile edit" title="Можно вписать цену, по которой готовы подписать контракт"><small>Цена контракта</small><div class="tin"><input data-price inputmode="decimal"><span>₽</span></div><em data-k1></em></label>' +
       '<button class="tile" data-t="tax"><small data-taxl>Налог</small><b data-v="tax"></b><em>с суммы контракта</em></button>' +
@@ -3162,6 +3170,7 @@
     } else bel.innerHTML = '<span>Не хватает закупочных цен у ' + c.miss + ' ' + plural(c.miss, 'позиции', 'позиций', 'позиций') + ' — порог без убытка появится, когда заполните все.</span>';
     var ac = $('[data-advc]', M);
     if (ac) { var ah = advCalcHtml(d, c); if (ac._h !== ah) { ac._h = ah; ac.innerHTML = ah; var ab = $('[data-advset]', ac); if (ab) ab.onclick = function () { if (S.setCut) S.setCut(Number(ab.getAttribute('data-advset'))); }; } }
+    hcUpd(d, M);
     var tg = $('[data-tgm]', M), th = '';
     if (c.full && c.sum > 0) {
       th = '<span>Нужна маржа:</span>' + [5, 10, 15, 20].map(function (m) {
@@ -3769,6 +3778,137 @@
     return (v ? v + ' ' : '') + (set !== null && set !== undefined && Math.abs(set - (d.cut || 0)) >= 0.5 ? '<button class="lnkb" data-advset="' + set + '">поставить −' + fnum(set, 1) + '%</button>' : '') + '<div class="mut sm">' + line + '</div>';
   }
 
+  /* ───────── история заказчика (VER 62, 16.12.2026) ─────────
+   * В расчёте под подсказкой — прошлые закупки этого же заказчика с похожими товарами: дата, НМЦК → цена победителя,
+   * снижение, сколько было заявок, кто выиграл. Данные — строки «Рынка» kind 't' (тот же заказчик: ИНН cinn или cusSame).
+   * Если истории нет или она старая — кнопка «Собрать историю в Контуре»: в лист «Рынок» пишется запрос kind 'q'
+   * (key 'q:<номер>', data {id, cus, inn, words, title, at, st:'wait'}). Собирает Claude в Chrome Даниила
+   * (office/hist-kontur.js, вход в Контур под ИП Байдаровым): window.fdcHistGo() уводит вкладку на
+   * zakupki.kontur.ru/robots.txt#fdch=<запросы>, скрипт собирает завершённые закупки заказчика со всеми ставками
+   * и возвращает их сюда: frudom.ru/contracts#hist=<gzip+base64url> → hcReceive пишет строки 't' (со ставками bids)
+   * и отмечает запросы выполненными. ЕИС с 11.12.2026 закрыт проверкой браузера — офисный компьютер его не читает. */
+  function hcInn(d) {
+    var f = ((d.info && d.info.facts) || []).map(function (x) { return x.k + ' ' + x.v; }).join(' ') + ' ' + (d.customer || '');
+    var m = f.match(/ИНН[^\d]{0,12}(\d{10})(?!\d)/); return m ? m[1] : '';
+  }
+  function hcTs(s) {
+    s = String(s || ''); var m = s.match(/(\d{2})\.(\d{2})\.(\d{4})/);
+    if (m) return Date.UTC(+m[3], +m[2] - 1, +m[1]);
+    var t = Date.parse(s); return isNaN(t) ? 0 : t;
+  }
+  function hcDt(t) { var x = hcTs(t.pub || t.res); if (!x) return ''; var d = new Date(x), p = function (n) { return ('0' + n).slice(-2); }; return p(d.getUTCDate()) + '.' + p(d.getUTCMonth() + 1) + '.' + String(d.getUTCFullYear()).slice(2); }
+  function hcGrp(d) { var g = {}; (d.items || []).forEach(function (it) { var x = ourGrp(it.name || ''); if (x) g[x] = 1; }); return g; }
+  function hcRows(d) {
+    var T = (S.mk && S.mk.t) || S.mkT || {}, ck = cusTok(d.customer || ''), inn = hcInn(d), G = hcGrp(d), anyG = Object.keys(G).length > 0;
+    return Object.keys(T).map(function (k) { return T[k]; }).filter(function (t) {
+      if (!t || t.id === d.number) return false;
+      var same = (inn && t.cinn && t.cinn === inn) || cusSame(ck, cusTok(t.cus || ''));
+      if (!same) return false;
+      if (!anyG) return true;
+      var tg = {}; (t.items || []).forEach(function (x) { if (x[5]) tg[x[5]] = 1; });
+      if (!(t.items || []).length) { var g0 = ourGrp(t.title || ''); if (g0) tg[g0] = 1; }
+      return Object.keys(G).some(function (g) { return tg[g]; }) || (num(t.share) || 0) > 0;
+    }).sort(function (a, b) { return hcTs(b.pub || b.res) - hcTs(a.pub || a.res); });
+  }
+  function hcCut(t) { var k = mkK(t); return k ? Math.max(0, (1 - k) * 100) : null; }
+  function hcMed(a) { a = a.slice().sort(function (x, y) { return x - y; }); if (!a.length) return null; var m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
+  function hcThs(n) { n = num(n); if (n === null) return '—'; return n >= 1e6 ? fnum(n / 1e6, 2) + ' млн' : fnum(Math.round(n / 1000), 0) + ' тыс'; }
+  function hcState(d) {
+    var q = S.hq && S.hq[d.number]; if (!q) return '';
+    if (q.st === 'wait') return 'Запрос на сбор записан ' + esc(dtRu(q.at)) + '. Напишите Claude: «собери историю заказчиков» — он соберёт в Контуре.';
+    if (q.st === 'done') return 'Собрано ' + esc(dtRu(q.done)) + (q.n !== undefined ? ' · закупок заказчика найдено: ' + esc(String(q.n)) : '') + (q.err ? ' · ' + esc(q.err) : '');
+    return '';
+  }
+  function hcHtml(d) {
+    if (!d || !d.customer) return '';
+    if (!connected()) return '';
+    var L = hcRows(d), all = S.hcAll === d.number, show = all ? L : L.slice(0, 6);
+    var cuts = L.map(hcCut).filter(function (x) { return x !== null; }), med = hcMed(cuts);
+    var pa = L.map(function (t) { return num(t.parts); }).filter(function (x) { return x; }), pm = hcMed(pa);
+    var q = S.hq && S.hq[d.number], wait = q && q.st === 'wait';
+    var head = '<div class="hch"><b>История заказчика' + (L.length ? ' · ' + L.length : '') + '</b>' +
+      (S.mk || S.mkT ? '' : '<span class="mut sm">загружаю…</span>') + '</div>';
+    var sum = L.length ? '<p class="hcsum">' + (med !== null ? 'Победители у этого заказчика обычно снижают на <b>' + fnum(Math.round(med * 10) / 10, 1) + '%</b>' + (cuts.length > 1 ? ' (от ' + fnum(Math.round(Math.min.apply(null, cuts)), 0) + ' до ' + fnum(Math.round(Math.max.apply(null, cuts)), 0) + '%)' : '') : 'Снижение победителей неизвестно') +
+      (pm ? ', заявок обычно <b>' + fnum(Math.round(pm), 0) + '</b>' : '') + '.</p>' : '<p class="mut sm" style="margin:0 0 6px">Прошлых закупок этого заказчика с похожими товарами в «Рынке» пока нет.</p>';
+    var rows = show.map(function (t) {
+      var c = hcCut(t), pc = mkPc(t);
+      return '<button class="hcr" data-hct="' + esc(t.id) + '"><span class="d">' + esc(hcDt(t)) + '</span><span class="t">' + esc(t.title || t.id) + '</span>' +
+        '<span class="c">' + (c !== null ? (c < 0.5 ? 'без снижения' : '−' + fnum(Math.round(c * 10) / 10, 1) + '%') : '—') + '</span>' +
+        '<span class="s">' + hcThs(t.nmck) + ' → ' + (pc ? hcThs(pc) : '?') + (t.parts ? ' · заявок ' + esc(String(t.parts)) : '') + (t.win ? ' · ' + esc(mkShort(t.win)) : '') + '</span></button>';
+    }).join('');
+    var more = L.length > 6 ? '<button class="lnkb" data-hcall>' + (all ? 'Свернуть' : 'Показать все ' + L.length) + '</button>' : '';
+    var st = hcState(d);
+    var btn = wait ? '' : '<button class="lnkb" data-hcask>' + (q && q.st === 'done' ? 'Собрать заново в Контуре' : 'Собрать историю в Контуре') + '</button>';
+    return head + sum + (rows ? '<div class="hcl">' + rows + '</div>' : '') + '<div class="hcf">' + more + btn + '</div>' + (st ? '<p class="mut sm" style="margin:6px 0 0">' + st + '</p>' : '');
+  }
+  function hcUpd(d, M) {
+    var box = $('[data-hc]', M); if (!box) return;
+    var h = hcHtml(d); if (box._h === h) return; box._h = h; box.innerHTML = h;
+    $$('[data-hct]', box).forEach(function (el) { el.onclick = function () { hcOpen(el.getAttribute('data-hct')); }; });
+    var a = $('[data-hcall]', box); if (a) a.onclick = function () { S.hcAll = S.hcAll === d.number ? '' : d.number; hcUpd(d, M); };
+    var k = $('[data-hcask]', box); if (k) k.onclick = function () { hcAsk(d).then(function () { hcUpd(d, M); }); };
+  }
+  function hcOpen(id) {
+    if (S.mk) return mkTn(id);
+    mkTn(id);
+    if (connected() && !S.mkBusy) { S.mkBusy = 1; mkLoad().then(function () { S.mkBusy = 0; }); }
+  }
+  function hcWords(d) {
+    var its = (d.items || []).map(function (it) { return { n: String(it.name || ''), w: (num(it.quantity) || 1) * (num(it.unit_price) || 0), g: ourGrp(it.name || '') }; });
+    var our = its.filter(function (x) { return x.g; }); if (our.length) its = our;
+    return its.sort(function (a, b) { return b.w - a.w; }).slice(0, 8).map(function (x) { return x.n.split(/[,(]/)[0].trim().slice(0, 40); });
+  }
+  function hcAsk(d) {
+    if (!connected()) { toast('Нужен пароль таблицы'); return Promise.resolve(); }
+    var q = { id: d.number, cus: d.customer || '', inn: hcInn(d), words: hcWords(d), title: String(d.title || '').slice(0, 200), at: new Date().toISOString(), st: 'wait' };
+    return api('mkput', { rows: [{ key: 'q:' + d.number, kind: 'q', inn: q.inn, name: String(q.cus).slice(0, 300), data: q }] }).then(function () {
+      S.hq = S.hq || {}; S.hq[d.number] = q;
+      toast('Запрос записан. Напишите Claude: «собери историю заказчиков»');
+    }).catch(function (e) { toast('Не записалось: ' + e.message); });
+  }
+  /* для Claude: открытые запросы → вкладка Контура */
+  window.fdcHistReady = function () { return !!(S.hq || S.pkErr); };
+  window.fdcHistList = function () { var H = S.hq || {}; return JSON.stringify(Object.keys(H).map(function (k) { return H[k]; }).filter(function (q) { return q.st === 'wait'; })); };
+  window.fdcHistGo = function (all) {
+    var H = S.hq || {}, L = Object.keys(H).map(function (k) { return H[k]; }).filter(function (q) { return all || q.st === 'wait'; })
+      .map(function (q) { return { id: q.id, cus: q.cus, inn: q.inn || '', words: q.words || [], title: q.title || '' }; });
+    if (!L.length) return Promise.resolve(0);
+    return gzPack(L).then(function (z) { location.href = 'https://zakupki.kontur.ru/robots.txt#fdch=' + z; return L.length; });
+  };
+  /* приём от Claude: #hist=… → строки «Рынка» kind 't' (со ставками) + запросы выполнены */
+  function hcReceive(payload) {
+    var R = window.__fdcHistRecv = { stage: 'распаковка', got: 0, saved: 0, err: '', done: false };
+    var fin = function (e) { if (e) R.err = String(e.message || e); R.done = true; R.stage = e ? 'ошибка' : 'готово'; toast(e ? 'История заказчиков не сохранилась: ' + R.err : 'История заказчиков: закупок ' + R.got + ', запросов выполнено ' + (R.reqs || 0)); };
+    if (!connected()) return fin(new Error('нет пароля таблицы'));
+    var o;
+    gzUnpack(payload).then(function (x) {
+      o = x || {}; R.got = (o.rows || []).length; R.stage = 'чтение «Рынка»';
+      return api('mklist');
+    }).then(function (j) {
+      var old = {}, oq = {};
+      (j.rows || []).forEach(function (r) { if (r.kind === 't' && r.data && r.data.id) old[r.data.id] = r.data; if (r.kind === 'q' && r.data && r.data.id) oq[r.data.id] = r.data; });
+      var rows = (o.rows || []).filter(function (r) { return r && r.id && /^[\w\-]{4,40}$/.test(r.id); }).map(function (r) {
+        var m = Object.assign({}, old[r.id] || {}, r);
+        if ((old[r.id] || {}).items && (old[r.id].items || []).length > (r.items || []).length) m.items = old[r.id].items;
+        return { key: 't:' + r.id, kind: 't', inn: m.inn || '', name: String(m.title || '').slice(0, 300), data: m };
+      });
+      var now = new Date().toISOString();
+      (o.reqs || []).forEach(function (q) {
+        if (!q || !q.id) return;
+        var b = Object.assign({}, oq[q.id] || { id: q.id, cus: q.cus || '' }, { st: 'done', done: now, n: q.n || 0, err: q.err || '' });
+        rows.push({ key: 'q:' + q.id, kind: 'q', inn: b.inn || '', name: String(b.cus || '').slice(0, 300), data: b });
+      });
+      R.reqs = (o.reqs || []).length; R.stage = 'запись';
+      var i = 0;
+      var next = function () {
+        if (i >= rows.length) return null;
+        var part = rows.slice(i, i + 30); i += 30;
+        return api('mkput', { rows: part }).then(function (j2) { R.saved += (j2.added || 0) + (j2.updated || 0); return next(); });
+      };
+      return next();
+    }).then(function () { fin(); S.mk = null; S.mkT = null; S.adv = null; pkLoad(); }).catch(fin);
+  }
+
   function pkNorm(r) {
     var its = (r.items || []).map(function (x) { return [x[0], x[1], x[2], x[3], x[4], ourGrp(x[0]) || '']; });
     var sm = function (x) { return num(x[4]) || (num(x[1]) || 0) * (num(x[3]) || 0); };
@@ -3790,11 +3930,13 @@
     S.pkErr = '';
     return api('mklist').then(function (j) {
       var T = {};
-      var MT = {};
+      var MT = {}, HQ = {};
       (j.rows || []).forEach(function (r) {
         if (r.kind === 'p' && r.data && r.data.id) T[r.data.id] = Object.assign(pkNorm(r.data), { my: r.my || '', note: r.note || '', _key: r.key });
         if (r.kind === 't' && r.data && r.data.id) { var t0 = mkNorm(r.data); if (!t0.skip) MT[t0.id] = t0; }
+        if (r.kind === 'q' && r.data && r.data.id) HQ[r.data.id] = r.data;
       });
+      S.hq = HQ;
       if (!S.mk) S.mkT = MT;
       S.pk = { t: T, at: Date.now() }; S.adv = null; navSync(); archLoad();
       if (S.page === 'pick') pkView(true);
@@ -3996,12 +4138,13 @@
     if (!connected()) return Promise.resolve();
     S.mkErr = '';
     return api('mklist').then(function (j) {
-      var T = {}, C = {};
+      var T = {}, C = {}, HQ = {};
       (j.rows || []).forEach(function (r) {
         if (r.kind === 't' && r.data && r.data.id) { var t0 = mkNorm(r.data); if (!t0.skip) T[t0.id] = t0; }
         if (r.kind === 'c' && r.inn) C[r.inn] = Object.assign({}, r.data || {}, { inn: r.inn, name: r.name || (r.data || {}).name, my: r.my || '', note: r.note || '', _key: r.key });
+        if (r.kind === 'q' && r.data && r.data.id) HQ[r.data.id] = r.data;
       });
-      S.mk = { t: T, c: C, at: Date.now() }; S.adv = null;
+      S.mk = { t: T, c: C, at: Date.now() }; S.adv = null; S.hq = HQ;
       if (S.page === 'mk') mkView(true);
       if (show) toast('Обновлено');
     }).catch(function (e) { S.mkErr = e.message === 'Неизвестная команда' ? 'old' : e.message; if (S.page === 'mk') mkView(true); });
@@ -4195,11 +4338,13 @@
       '<p class="mut sm">Зелёным — наши позиции. «Начальная цена» — из извещения (НМЦК), до торгов. «После снижения» — та же цена, уменьшенная на процент, с которым победитель забрал контракт (' + (k ? '× ' + fnum(k, 3) : 'нет цены контракта') + '). По 44-ФЗ после аукциона цены позиций в контракте обычно снижают так же пропорционально, но точные цены — только в самом контракте (ЕИС).</p>';
   }
   function mkTn(id, back) {
-    var t = S.mk && S.mk.t[id]; if (!t) return;
+    var t = (S.mk && S.mk.t[id]) || (S.mkT && S.mkT[id]); if (!t) return;
     var k = mkK(t), pc = mkPc(t);
     var s = sheet('<div class="hd"><div class="tx">' + (back ? '<button class="lnkb" data-mkback>‹ ' + esc(back.name) + '</button>' : '') + '<h2>' + esc(t.title || t.id) + '</h2><div class="mut sm" style="margin-top:4px">' + esc(t.cus || '') + ' · № ' + esc(t.id) + '</div></div><button class="ib" data-x>' + IC.x + '</button></div><div class="bd">' +
       '<div class="facts">' + [['Опубликована', t.pub], ['Способ', [t.law ? t.law + '-ФЗ' : '', t.how || ''].filter(Boolean).join(', ')], ['Итоги', t.res], ['Контракт до', t.term], ['НМЦК', t.nmck ? rub(t.nmck) : ''], ['Цена победителя', pc ? rub(pc) + (k ? ' (−' + fnum((1 - k) * 100, 1) + '%)' : '') : ''], ['Контракт', t.reestr ? '№ ' + t.reestr + (t.cdate ? ' от ' + t.cdate : '') : ''], ['Участников', t.parts !== null && t.parts !== undefined ? String(t.parts) : ''], ['Наши позиции (НМЦК)', rub(num(t.ourSum) || 0) + ' · ' + fnum(num(t.share) || 0, 1) + '%'], ['Наши позиции (у победителя)', rub(mkOurWin(t))], ['Куда возить', t.place]].filter(function (x) { return x[1]; }).map(function (x) { return '<div class="fact"><small>' + esc(x[0]) + '</small><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' +
       '<div class="h3">Победитель</div><div class="wwin"><b>' + esc(t.win || 'неизвестен') + '</b>' + (t.inn ? '<span>ИНН ' + esc(t.inn) + ' · <button class="lnkb" data-mkgo>карточка компании ›</button></span>' : '') + '</div>' +
+      ((t.bids || []).length ? '<div class="h3">Заявки · ' + t.bids.length + '</div><div class="kpw"><table class="kpt wdt"><thead><tr><th>Место</th><th class="n">Цена</th><th class="n">Снижение</th></tr></thead><tbody>' +
+        t.bids.map(function (x, i) { return '<tr><td>' + (i === 0 ? 'Победитель' : (i + 1) + '-е') + (x[3] ? ' · ' + esc(x[3]) : '') + '</td><td class="n">' + (num(x[1]) ? rub(num(x[1])) : '—') + '</td><td class="n">' + (num(x[2]) !== null ? '−' + fnum(num(x[2]), 1) + '%' : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
       '<div class="h3">Состав закупки · ' + (t.nItems || 0) + '</div>' + mkItems(t) +
       '<p class="sm" style="margin-top:14px">' + mkLinks(t) + '</p></div>');
     $('.sh', s.el).classList.add('wide');
@@ -4323,8 +4468,9 @@
     buildIdx();
     if (!connected()) S.pst = S.api ? 'pass' : 'off';
     var pin = location.hash.match(/^#pick=([\w\-]+)/); if (pin) { S.pickIn = pin[1]; try { history.replaceState(null, '', location.pathname + location.search + '#pick'); } catch (e) { location.hash = '#pick'; } }
+    var hin = location.hash.match(/^#hist=([\w\-]+)/); if (hin) { S.histIn = hin[1]; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; } }
     shell(); route(); takeShare(); purgeOld();
-    if (S.pickIn) pkReceive(S.pickIn); else if (connected()) pkLoad();
+    if (S.pickIn) pkReceive(S.pickIn); else if (S.histIn) hcReceive(S.histIn); else if (connected()) pkLoad();
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); S.bip = e; if (S.page === 'home') home(true); });
     window.addEventListener('hashchange', route);
     window.addEventListener('resize', function () { seg(true); });
