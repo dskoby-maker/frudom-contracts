@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 62;
+  var VER = 63;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -4000,18 +4000,20 @@
     return '<div class="pager"><button data-pg="' + (pg - 1) + '" class="pgar"' + (pg ? '' : ' disabled') + ' aria-label="Назад">‹</button>' + h +
       '<button data-pg="' + (pg + 1) + '" class="pgar"' + (pg < pages - 1 ? '' : ' disabled') + ' aria-label="Вперёд">›</button></div><div class="pginfo mut sm">' + a + '–' + b + ' из ' + total + '</div>';
   }
-  function pkView(quiet) {
+  function pkView(quiet, onlyBody) {
     var main = $('#fdc-main'); if (!main) return; S.cur = null;
     var f = S.pkf === undefined ? 'new' : S.pkf, q = norm(S.pkq || ''), so = S.pks || 'ch', minS = S.pkm === undefined ? 20 : S.pkm;
     var T = S.pk ? Object.keys(S.pk.t).map(function (k) { return S.pk.t[k]; }) : [];
     var live = T.filter(function (r) { return r.left === null || r.left > 0 || r.my === 'Беру'; });
     var fit = function (r) { return pkOur(r) && (minS <= 0 || r.share === null || (num(r.share) || 0) >= minS || (num(r.ourSum) || 0) >= 300000); };
     var base = live.filter(fit);
-    var cnt = { new: 0, 'Беру': 0, 'Думаю': 0, 'Не интересно': 0, all: base.length };
-    base.forEach(function (r) { if (!r.my) cnt.new++; else if (cnt[r.my] !== undefined) cnt[r.my]++; });
+    var qf = function (r) { return !q || norm([r.t, r.c, r.id, r.place, (r.items || []).map(function (x) { return x[0]; }).join(' ')].join(' ')).indexOf(q) >= 0; };
+    var found = q ? base.filter(qf) : base;
+    var cnt = { new: 0, 'Беру': 0, 'Думаю': 0, 'Не интересно': 0, all: found.length };
+    found.forEach(function (r) { if (!r.my) cnt.new++; else if (cnt[r.my] !== undefined) cnt[r.my]++; });
     var today = new Date().toISOString().slice(0, 10), fresh = base.filter(function (r) { return !r.my && r.found === today; }).length;
-    var head = '<div class="bar" style="margin-top:28px"><h2>Подборка <span class="mut">' + base.length + '</span></h2>' +
-      '<label class="find">' + IC.find + '<input class="inp" data-pkq placeholder="Название, заказчик, товар, номер" value="' + esc(S.pkq || '') + '"></label></div>' +
+    var head = '<div class="bar" style="margin-top:28px"><h2>Подборка <span class="mut" data-pkcnt>' + (q ? found.length + ' из ' + base.length : base.length) + '</span></h2>' +
+      '<label class="find">' + IC.find + '<input class="inp" type="search" enterkeyhint="search" data-pkq placeholder="Название, заказчик, товар, номер" value="' + esc(S.pkq || '') + '"></label></div>' +
       '<p class="mut sm" style="margin:0 0 14px">Закупки Москвы и области, где идёт приём заявок и есть наши позиции. Каждый день их ищет Claude в Контур.Закупках (там же ЕИС, коммерческие площадки и малые закупки). Отметьте «Беру» — и нажмите «В расчёт».' + (fresh ? ' <b>Сегодня новых: ' + fresh + '.</b>' : '') + '</p>';
     var body;
     if (S.pkErr === 'old') body = '<div class="woff bad"><i></i>В таблице старый скрипт. Нужен Code.gs версии 12 и «Новая версия» развертывания.</div>';
@@ -4020,8 +4022,7 @@
     else {
       var R = window.__fdcRecv, rcv = R && !R.done ? '<div class="woff"><i></i>Сохраняю новую подборку: ' + esc(R.stage) + ' ' + R.saved + ' из ' + R.our + '…</div>' : '';
       var chip = function (k, t, n) { return '<button data-pkf="' + esc(k) + '" class="' + (f === k ? 'on' : '') + (k === 'new' && n ? ' nw' : '') + '">' + t + '<b>' + n + '</b></button>'; };
-      var list = base.filter(function (r) { return f === 'all' ? true : f === 'new' ? !r.my : r.my === f; })
-        .filter(function (r) { return !q || norm([r.t, r.c, r.id, r.place, (r.items || []).map(function (x) { return x[0]; }).join(' ')].join(' ')).indexOf(q) >= 0; });
+      var list = found.filter(function (r) { return f === 'all' ? true : f === 'new' ? !r.my : r.my === f; });
       var need = so === 'ch' ? list.filter(function (r) { return !pkBeHas(r); }) : [];
       if (need.length > 6 || S.pkBeBusy) { if (need.length) pkBeRun(need); }
       var calcing = !!S.pkBeBusy;
@@ -4033,11 +4034,15 @@
       body = rcv + '<div class="hst">' + chip('new', 'Новые', cnt.new) + chip('Беру', 'Беру', cnt['Беру']) + chip('Думаю', 'Думаю', cnt['Думаю']) + chip('Не интересно', 'Не интересно', cnt['Не интересно']) + chip('all', 'Все', cnt.all) + '</div>' +
         '<div class="mkbar">' + ms + sel + '</div>' +
         (calcing ? '<div class="pkcalc"><b>Считаю шансы выиграть: <span data-pkprog>' + S.pkBeBusy.done + ' из ' + S.pkBeBusy.all + '</span></b><span class="mut sm">Подбираю закупочные цены ко всем закупкам, чтобы отсортировать. Сегодня второй раз считать не придётся.</span><i><u data-pkbar style="width:' + Math.round(S.pkBeBusy.done / Math.max(1, S.pkBeBusy.all) * 100) + '%"></u></i></div>' :
-        '<div class="mkl">' + (list.length ? shown.map(pkRow).join('') : '<div class="empty">' + (T.length ? 'Здесь пусто' : 'Подборки ещё нет — Claude принесёт её при ближайшей проверке') + '</div>') + '</div>') +
+        '<div class="mkl">' + (list.length ? shown.map(pkRow).join('') : '<div class="empty">' + (q ? (found.length ? 'В этой вкладке не нашлось — нажмите «Все»' : 'Ничего не нашлось по «' + esc(S.pkq) + '»') : T.length ? 'Здесь пусто' : 'Подборки ещё нет — Claude принесёт её при ближайшей проверке') + '</div>') + '</div>') +
         (pages > 1 && !calcing ? pagerHtml(S.pkPg, pages, from + 1, from + shown.length, list.length) : '') +
         '<div style="margin-top:22px;text-align:center"><button class="btn gh" data-pkre>Обновить</button></div>';
     }
-    main.innerHTML = '<div class="pg"' + (quiet ? ' style="animation:none"' : '') + '><div class="w">' + head + body + '</div></div>';
+    var qline = q ? '<p class="sm" style="margin:-6px 0 12px"><b>Найдено: ' + found.length + '</b> <button class="btn gh" data-pkqx style="padding:4px 12px;margin-left:8px">Сбросить поиск</button></p>' : '';
+    var fq = $('[data-pkq]', main); if (fq && document.activeElement === fq) onlyBody = true; /* не выбивать человека из поля поиска */
+    var pb = onlyBody && $('[data-pkbody]', main), pc = $('[data-pkcnt]', main);
+    if (pb && pc) { pb.innerHTML = qline + body; pc.textContent = q ? found.length + ' из ' + base.length : String(base.length); }
+    else main.innerHTML = '<div class="pg"' + (quiet ? ' style="animation:none"' : '') + '><div class="w">' + head + '<div data-pkbody>' + qline + body + '</div></div></div>';
     $$('[data-pkf]', main).forEach(function (b) { b.onclick = function () { S.pkf = b.getAttribute('data-pkf'); S.pkPg = 0; pkView(true); }; });
     var sl = $('[data-pks]', main); if (sl) sl.onchange = function () { S.pks = sl.value; S.pkPg = 0; pkView(true); };
     var mm = $('[data-pkm]', main); if (mm) mm.onchange = function () { S.pkm = +mm.value; S.pkPg = 0; pkView(true); };
@@ -4045,7 +4050,16 @@
       S.pkPg = Number(b.getAttribute('data-pg')); pkView(true);
       var l = $('.mkbar', main); if (l) window.scrollTo({ top: Math.max(0, l.getBoundingClientRect().top + window.pageYOffset - 90), behavior: 'smooth' });
     }; });
-    var qi = $('[data-pkq]', main); if (qi) qi.oninput = function () { S.pkq = qi.value; S.pkPg = 0; var p = qi.selectionStart; pkView(true); var n = $('[data-pkq]'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) { /* пусто */ } } };
+    var qi = $('[data-pkq]', main);
+    if (qi && !qi._b) {
+      qi._b = 1;
+      /* поле поиска не перерисовывается — обновляется только список под ним (так клавиатура телефона не сбивается) */
+      var go = function () { clearTimeout(S.pkqT); S.pkqT = setTimeout(function () { if (qi.value === (S.pkq || '')) return; S.pkq = qi.value; S.pkPg = 0; pkView(true, true); }, 250); };
+      qi.addEventListener('input', go);
+      qi.addEventListener('search', go);
+      qi.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); qi.blur(); } };
+    }
+    var qx = $('[data-pkqx]', main); if (qx) qx.onclick = function () { S.pkq = ''; S.pkPg = 0; var n = $('[data-pkq]', main); if (n) n.value = ''; pkView(true, true); };
     var re = $('[data-pkre]', main); if (re) re.onclick = function () { pkLoad(true); };
     $$('[data-pkmy]', main).forEach(function (b) { b.onclick = function (e) { e.stopPropagation(); var r = S.pk.t[b.getAttribute('data-pkid')]; if (r) pkSet(r, { my: r.my === b.getAttribute('data-pkmy') ? '' : b.getAttribute('data-pkmy') }); }; });
     $$('[data-pkt]', main).forEach(function (el) { el.onclick = function (e) { if (e.target.closest('a,button')) return; pkTn(el.getAttribute('data-pkt')); }; });
@@ -4291,7 +4305,11 @@
       var psel = v === 'co' ? '<label class="mksort"><small>Чем занимается</small><select class="inp" data-mkp><option value="">Все (' + all.length + ')</option>' + MK_CATS.filter(function (c) { return pcnt[c[0]]; }).map(function (c) { return '<option value="' + c[0] + '"' + (S.mkp === c[0] ? ' selected' : '') + '>В основном ' + c[1].toLowerCase() + ' (' + pcnt[c[0]] + ')</option>'; }).join('') + '</select></label>' : '';
       body = tiles + '<div class="mkbar">' + seg + psel + sel + '</div>' + list + '<div style="margin-top:22px;text-align:center"><button class="btn gh" data-mkre>Обновить</button></div>';
     }
-    main.innerHTML = '<div class="pg"' + (quiet ? ' style="animation:none"' : '') + '><div class="w">' + head + body + '</div></div>';
+    var qline = q ? '<p class="sm" style="margin:-6px 0 12px"><b>Найдено: ' + found.length + '</b> <button class="btn gh" data-pkqx style="padding:4px 12px;margin-left:8px">Сбросить поиск</button></p>' : '';
+    var fq = $('[data-pkq]', main); if (fq && document.activeElement === fq) onlyBody = true; /* не выбивать человека из поля поиска */
+    var pb = onlyBody && $('[data-pkbody]', main), pc = $('[data-pkcnt]', main);
+    if (pb && pc) { pb.innerHTML = qline + body; pc.textContent = q ? found.length + ' из ' + base.length : String(base.length); }
+    else main.innerHTML = '<div class="pg"' + (quiet ? ' style="animation:none"' : '') + '><div class="w">' + head + '<div data-pkbody>' + qline + body + '</div></div></div>';
     $$('[data-mkf]', main).forEach(function (b) { b.onclick = function () { S.mkf = b.getAttribute('data-mkf'); mkView(true); }; });
     $$('[data-mkv]', main).forEach(function (b) { b.onclick = function () { S.mkv = b.getAttribute('data-mkv'); S.mkLim = 60; if (S.mkv === 'tn' && S.mks === 'wins') S.mks = 'our'; if (S.mkv === 'co' && S.mks === 'share') S.mks = 'our'; mkView(true); }; });
     var sl = $('[data-mks]', main); if (sl) sl.onchange = function () { S.mks = sl.value; mkView(true); };
