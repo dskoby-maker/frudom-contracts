@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 66;
+  var VER = 67;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -146,6 +146,7 @@
     '#fdc .head{padding:20px 0 6px;display:flex;gap:10px;align-items:flex-start;animation:fdc-up .6s var(--e) both}',
     '#fdc .head .tx{flex:1;min-width:0}',
     '#fdc .head h1{font-size:46px}',
+    '#fdc .numc{display:inline-flex;align-items:center;gap:2px}#fdc .numc button{display:inline-grid;place-items:center;width:34px;height:34px;margin:-9px 0;padding:0;border:0;border-radius:10px;background:none;color:var(--mut);cursor:pointer;transition:color .2s,background .2s}#fdc .numc button:hover{color:var(--ink);background:var(--card2)}#fdc .numc button:active{transform:scale(.92)}#fdc .numc svg{width:16px;height:16px}',
     '#fdc .head .meta{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:14px;font-size:12px;color:var(--mut)}',
     '#fdc .backl{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--ink);height:34px;margin:18px 0 0 -10px;padding:0 12px 0 8px;border-radius:12px;transition:background .25s}',
     '#fdc .backl:hover{background:var(--card)}',
@@ -2970,7 +2971,7 @@
     main.innerHTML = '<div class="pg' + (quiet ? '' : S.dir < 0 ? ' back' : '') + '"' + (quiet ? ' style="animation:none"' : '') + '><div class="w">' +
       '<button class="backl" data-back>' + IC.back + 'Все расчёты</button>' +
       '<div class="head"><div class="tx"><h1>' + esc(d.title || 'Закупка ' + d.number) + '</h1><div class="meta">' +
-      (d.customer ? '<span>' + esc(d.customer) + '</span>' : '') + '<a class="lnk" href="' + esc(url) + '" target="_blank" rel="noopener">№ ' + esc(d.number) + '</a>' +
+      (d.customer ? '<span>' + esc(d.customer) + '</span>' : '') + '<span class="numc"><a class="lnk" href="' + esc(url) + '" target="_blank" rel="noopener">№ ' + esc(d.number) + '</a><button data-cpn title="Скопировать номер (только цифры)" aria-label="Скопировать номер">' + IC.cp + '</button></span>' +
  (d.added ? '<span class="dz" title="Когда закупка добавлена на сайт">разбор ' + esc(dtRu(d.added)) + '</span>' : '') +
       '<span data-stp class="pill st ' + (d.status || '') + '"' + (d.status ? '' : ' hidden') + '>' + esc(ST_K[d.status] || '') + '</span></div></div>' +
       '<button class="hbtn" data-info><i class="vd ' + esc(d.info && d.info.verdict && d.info.verdict.level || '') + '"></i>' + IC.info + 'Описание</button>' +
@@ -3029,6 +3030,7 @@
     var aib = $('[data-ai]'); if (aib) aib.onclick = function () { aiStart(d); };
     wStripBind(d); outBind(d);
     $('[data-sum]').onclick = function () { copyText(sumText(d), 'Сводка скопирована — вставьте в MAX'); };
+    $('[data-cpn]').onclick = function () { var n = String(d.number).replace(/\D/g, '') || String(d.number); copyText(n, 'Номер скопирован: ' + n); };
     $('[data-cpl]').onclick = function () { copyText(listText(d), 'Список товаров скопирован'); };
     $('[data-logi]').onclick = function (e) { e.preventDefault(); logiDlg(d); };
     var i2 = $('[data-info2]'); if (i2) i2.onclick = function () { infoDlg(d); };
