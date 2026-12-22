@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 64;
+  var VER = 65;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -573,6 +573,9 @@
     '#fdc .btn.sec{background:var(--sf2);border:1px solid var(--gb);color:var(--ink)}#fdc .btn.gh{border-radius:40px}',
     '#fdc .ib{width:44px;height:44px;border-radius:50%;background:var(--sf);border:1px solid var(--gb);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}',
     '#fdc .hbtn{border-radius:40px}#fdc .backl{border-radius:40px;font-size:13px;font-weight:600}',
+    /* «Все расчёты» закреплена под шапкой при прокрутке; --toph — высота шапки (backStick) */
+    '#fdc .backl{display:flex;width:max-content;position:sticky;top:calc(var(--toph,64px) + 8px);z-index:25;border:1px solid transparent;transition:background .25s,box-shadow .25s,border-color .25s}',
+    '#fdc .backl.stk{background:var(--glass);border-color:var(--gb);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:0 10px 26px -12px rgba(40,34,26,.5)}#fdc .backl.stk:hover{background:var(--card)}',
     '#fdc .inp{border-radius:16px;background:var(--card);border:1px solid var(--gb)}#fdc .find .inp{border-radius:40px;background:var(--sf);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}',
     '#fdc textarea.inp.nt{background:var(--sf);border:1px solid var(--gb);border-radius:16px}',
     '#fdc .pill{height:26px;border-radius:20px;padding:0 10px;font-weight:600;font-size:12px;background:var(--card)}',
@@ -2523,6 +2526,12 @@
   }
 
   /* ───────── каркас ───────── */
+  /* высота шапки → --toph; класс stk у «Все расчёты», когда кнопка прилипла */
+  function backStick() {
+    var t = $('.top'), b = $('.backl'); if (!t || !b) return;
+    var h = t.offsetHeight; if (S.toph !== h) { S.toph = h; S.root.style.setProperty('--toph', h + 'px'); }
+    b.classList.toggle('stk', window.scrollY > 0 && b.getBoundingClientRect().top <= h + 9);
+  }
   function shell() {
     S.root.innerHTML = '<div class="top"><div class="w"><a class="brand" href="#" data-home aria-label="Контракты ФД"><span class="bs">ФРУДОМ</span><span class="bt2">Контракты</span></a><div class="sp"></div>' +
       '<button class="thm" data-thm role="switch" aria-label="Тёмная тема" title="Тёмная тема"><i>' + IC_SUN + '</i></button><button class="pst" data-pst aria-label="Цены и связь с таблицей"><svg class="pic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.34 9.5 4.75 4.75 0 0 0 6.75 19Z"/></svg><i class="dot"></i><span></span></button></div>' +
@@ -2542,7 +2551,8 @@
     $('[data-thm]').onclick = function () { themeSet(!S.dark, true); };
     themeSet(S.dark);
     paintPst();
-    window.addEventListener('scroll', function () { var t = $('.top'); if (t) t.classList.toggle('sc', window.scrollY > 40); var u = $('[data-totop]'); if (u) u.classList.toggle('on', window.scrollY > 600); }, { passive: true });
+    window.addEventListener('scroll', function () { var t = $('.top'); if (t) t.classList.toggle('sc', window.scrollY > 40); var u = $('[data-totop]'); if (u) u.classList.toggle('on', window.scrollY > 600); backStick(); }, { passive: true });
+    window.addEventListener('resize', backStick);
     $('[data-totop]').onclick = function () { window.scrollTo({ top: 0, behavior: 'smooth' }); };
     var dc = 0, ov = $('.dragov');
     var isFile = function (e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0; };
@@ -3004,7 +3014,7 @@
     priceI.onblur = function () { upd(); };
     logI.oninput = function () { d.logistics = Math.max(0, num(logI.value) || 0); upd('l'); touchSoon(d); };
     [priceI, logI, cutN].forEach(function (i) { i.onkeydown = function (e) { if (e.key === 'Enter') i.blur(); }; });
-    $('[data-back]').onclick = function () { go(''); };
+    $('[data-back]').onclick = function () { go(''); }; backStick();
     $('[data-exp]').onclick = function () { exportFile(d); };
     $('[data-info]').onclick = function () { infoDlg(d); };
     $('[data-del]').onclick = function () { delDlg(d); };
