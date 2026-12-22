@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 65;
+  var VER = 66;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -379,6 +379,7 @@
     '#fdc .ya:hover{background:var(--inv);color:var(--invt)}#fdc .ya:active{transform:scale(.94)}',
     '#fdc .arf{display:flex;gap:6px 16px;flex-wrap:wrap}#fdc .arf:empty{display:none}',
     '#fdc .lnkb{display:inline;padding:0;background:none;border:0;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);text-decoration:underline;text-decoration-color:var(--mut2);text-underline-offset:3px;cursor:pointer}',
+    '#fdc .tile em.lgc .lnkb{font-weight:500;color:var(--mut)}#fdc .tile em.lgc .lnkb:hover{color:var(--ink)}#fdc .tile em.lgc .lnkb:disabled{opacity:.45;cursor:default;text-decoration:none;color:var(--mut)}',
     '#fdc .lnkb:hover{text-decoration-color:var(--ink)}#fdc .tile.big .lnkb{color:var(--invt)}',
     '#fdc .strow{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:12px;animation:fdc-up .6s var(--e) .1s both}',
     '#fdc .stc{display:flex;gap:6px;flex-wrap:wrap}',
@@ -2986,7 +2987,7 @@
       '<label class="tile edit" title="Можно вписать цену, по которой готовы подписать контракт"><small>Цена контракта</small><div class="tin"><input data-price inputmode="decimal"><span>₽</span></div><em data-k1></em></label>' +
       '<button class="tile" data-t="tax"><small data-taxl>Налог</small><b data-v="tax"></b><em>с суммы контракта</em></button>' +
       '<button class="tile" data-t="cost"><small>Закупка</small><b data-v="cost"></b><em data-k3></em></button>' +
-      '<label class="tile edit"><small>Логистика</small><div class="tin"><input data-log inputmode="decimal" placeholder="0"><span>₽</span></div><em><button class="lnkb" data-logi>' + (d.logi && d.logi.n ? d.logi.n + ' рейсов × ' + rub(d.logi.p) : 'посчитать по рейсам') + '</button></em></label>' +
+      '<label class="tile edit"><small>Логистика</small><div class="tin"><input data-log inputmode="decimal" placeholder="0"><span>₽</span></div><em><button class="lnkb" data-logi>' + (d.logi && d.logi.n ? d.logi.n + ' рейсов × ' + rub(d.logi.p) : 'посчитать по рейсам') + '</button></em><em class="lgc"><button class="lnkb" data-logx title="Убрать сумму логистики и рейсы">очистить</button></em></label>' +
       '<button class="tile big" data-t="profit"><small data-pl>Прибыль</small><b data-v="profit"></b><em data-v="margin"></em><em class="roi" data-v="roi" title="Сколько процентов прибыли на вложенные деньги: прибыль ÷ (закупка + логистика)"></em></button>' +
       '</div><div class="pm" data-pm></div><div data-warn></div></section>' +
       '<div class="lhd"><h2>Позиции <span class="mut" style="font-weight:600">' + d.items.length + '</span></h2>' +
@@ -3012,7 +3013,13 @@
     $$('[data-q]', main.querySelector('.quick')).forEach(function (b) { b.onclick = function () { setCut(Number(b.getAttribute('data-q'))); }; });
     priceI.oninput = function () { var v = num(priceI.value), cc = calc(d); if (cc.um) return; if (v !== null && cc.sum > 0) setCut((1 - v / cc.sum) * 100, 'p'); };
     priceI.onblur = function () { upd(); };
-    logI.oninput = function () { d.logistics = Math.max(0, num(logI.value) || 0); upd('l'); touchSoon(d); };
+    var logX = $('[data-logx]'), logXs = function () { logX.disabled = !logI.value && !d.logistics && !d.logi; }; logXs();
+    logI.oninput = function () { d.logistics = Math.max(0, num(logI.value) || 0); logXs(); upd('l'); touchSoon(d); };
+    logX.onclick = function (e) {
+      e.preventDefault(); var was = d.logistics;
+      d.logistics = 0; d.logi = null; logI.value = ''; logI.classList.remove('long'); $('[data-logi]').textContent = 'посчитать по рейсам';
+      logXs(); upd(); touch(d); toast('Логистика очищена' + (was ? ' — было ' + rub(was) : ''));
+    };
     [priceI, logI, cutN].forEach(function (i) { i.onkeydown = function (e) { if (e.key === 'Enter') i.blur(); }; });
     $('[data-back]').onclick = function () { go(''); }; backStick();
     $('[data-exp]').onclick = function () { exportFile(d); };
