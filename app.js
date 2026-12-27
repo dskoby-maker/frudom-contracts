@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 67;
+  var VER = 68;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -122,6 +122,9 @@
     '#fdc .srt select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:600;height:100%;padding:0 34px 0 38px;border-radius:40px;cursor:pointer;outline:none;max-width:280px}',
     '#fdc .srt:after{content:"";position:absolute;right:15px;top:50%;width:7px;height:7px;border-right:2px solid var(--mut2);border-bottom:2px solid var(--mut2);transform:translateY(-70%) rotate(45deg);pointer-events:none}',
     '#fdc .srt select:focus-visible{box-shadow:0 0 0 2px var(--ink) inset}#fdc .srt option{color:#1a1a1a;background:#fff}#fdc.dark .srt option{color:#F3EEE7;background:#2a2622}',
+    '#fdc .lhd .srt{margin-left:0}#fdc .lhd .srt.act{box-shadow:inset 0 0 0 1.5px var(--ink)}#fdc .lsre{height:44px;padding:0 16px;border-radius:40px;background:var(--inv);color:var(--invt);font-size:13px;font-weight:600;white-space:nowrap}#fdc .lsre svg{display:none}#fdc .lsre[hidden]{display:none}@media(min-width:601px) and (max-width:1080px){#fdc .lhd .srt select{max-width:200px;text-overflow:ellipsis}#fdc .lsre{width:44px;padding:0;display:grid;place-items:center}#fdc .lsre span{display:none}#fdc .lsre svg{display:block}}',
+    '#fdc .ths{position:relative;color:inherit;font-weight:inherit;text-align:inherit;border-radius:6px;transition:color .2s}#fdc .ths:hover,#fdc .ths.on{color:var(--ink)}#fdc .ths:focus-visible{outline:2px solid var(--ink);outline-offset:3px}',
+    '#fdc .ths svg{position:absolute;top:50%;left:100%;margin:-6px 0 0 3px;width:12px;height:12px;opacity:0;transition:opacity .2s,transform .3s var(--e)}#fdc .r>.ths svg{left:auto;right:100%;margin:-6px 3px 0 0}#fdc .ths:hover svg{opacity:.45}#fdc .ths.on svg{opacity:1}#fdc .ths.up svg{transform:rotate(180deg)}',
     '#fdc .srt + .find{margin-left:0}#fdc .pill.so{background:var(--inv);color:var(--invt)}',
     '#fdc textarea.inp{height:auto;min-height:200px;padding:14px 16px;resize:vertical;line-height:1.45;font-size:13px}',
     '#fdc .inp:focus{background:var(--fld);border-color:var(--ink);box-shadow:0 0 0 4px var(--acs)}',
@@ -440,6 +443,7 @@
     '@keyframes fdc-pop{from{transform:translateY(100%)}}@keyframes fdc-popo{to{transform:translateY(100%)}}',
     '#fdc .sh .hd{padding:22px 20px 12px}#fdc .sh .bd{padding:0 20px 20px}#fdc .sh .ft{padding:14px 20px}',
     '#fdc .seg{margin-left:0;width:100%}#fdc .seg button{flex:1;padding:0 8px}',
+    '#fdc .lhd .srt,#fdc .lsre{order:3}#fdc .lhd .srt{flex:1 1 40%;min-width:0}#fdc .lhd .srt select{min-width:0;text-overflow:ellipsis}#fdc .lsre{height:40px;flex:none}' +
     '#fdc .srt{margin-left:0;order:3;flex:1 1 100%;height:40px}#fdc .srt select{max-width:none;width:100%;font-size:13.5px}#fdc .find{order:2}' +
     '#fdc .find{max-width:none;margin-left:0}#fdc .facts{grid-template-columns:1fr 1fr}#fdc .fact span{font-size:14px}#fdc .map{height:240px}',
     '#fdc .bar h2,#fdc .lhd h2{font-size:26px}#fdc .drop{padding:40px 18px 36px;border-radius:26px}#fdc .drop b{font-size:22px}',
@@ -656,6 +660,8 @@
 ].join('\n');
 
   var IC = {
+    sort: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg>',
+    sdn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M5 13l7 7 7-7"/></svg>',
     web: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.8 5.8 3.8 9s-1.2 6.2-3.8 9c-2.6-2.8-3.8-5.8-3.8-9S9.4 5.8 12 3z"/></svg>',
     logo: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
     up: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>',
@@ -2994,6 +3000,7 @@
       '</div><div class="pm" data-pm></div><div data-warn></div></section>' +
       '<div class="lhd"><h2>Позиции <span class="mut" style="font-weight:600">' + d.items.length + '</span></h2>' +
       '<button class="btn sec cpl" data-cpl title="Скопировать список товаров для закупщика">' + IC.cp + '<span>Список</span></button>' +
+      (d.items.length > 1 ? lsHtml() : '') +
       '<div class="seg" data-seg><i></i><button data-f="all">Все</button><button data-f="miss">Без цены<b data-cnt="miss"></b></button><button data-f="minus">В минус<b data-cnt="minus"></b></button></div></div>' +
       '<div class="lines" data-lines></div>' +
       '<p class="mut sm" style="margin-top:14px">Налог ' + fnum(c.tax * 100, 1) + '% считается с полной суммы контракта, НДС не вычитается. Расчёт сохраняется сам' + (connected() ? ' — на этом устройстве и в таблице.' : ' на этом устройстве.') + '</p>' +
@@ -3006,7 +3013,7 @@
       v = Math.max(0, Math.min(99, Math.round(v * 10) / 10)); d.cut = v;
       if (from !== 'r') cutR.value = Math.min(50, v);
       if (from !== 'n') cutN.value = fnum(v, 1);
-      upd(from); touchSoon(d);
+      upd(from); touchSoon(d); lsSoon();
     };
     S.setCut = setCut;
     cutR.oninput = function () { setCut(Number(cutR.value), 'r'); };
@@ -3038,6 +3045,8 @@
     nt.oninput = function () { d.note = nt.value.slice(0, 2000); ntFit(); touchSoon(d); }; ntFit();
     $$('[data-t]').forEach(function (b) { b.onclick = function () { tileDlg(b.getAttribute('data-t')); }; });
     $$('[data-f]').forEach(function (b) { b.onclick = function () { S.filter = b.getAttribute('data-f'); lines(true); seg(); }; });
+    var lso = $('[data-lsort]'); if (lso) lso.onchange = function () { lsSet(lso.value); };
+    var lsr = $('[data-lsre]'); if (lsr) lsr.onclick = function () { lines(true); };
     S.filter = S.filter || 'all';
     lines(!quiet); upd(); seg(true);
     ticker();
@@ -3113,6 +3122,63 @@
     i.style.width = on.offsetWidth + 'px'; i.style.transform = 'translateX(' + (on.offsetLeft - 3) + 'px)';
     if (instant) { void i.offsetWidth; i.style.transition = ''; }
   }
+  /* Сортировка позиций в расчёте (VER 68): выбор запоминается на устройстве (fdc-lsort). Порядок в самом расчёте
+     (d.items, файл, список для закупщика) не меняется — только показ. LCOL — нажатие на заголовок столбца. */
+  var LSORTS = [
+    ['doc', 'Как в закупке'], ['az', 'Название А–Я'], ['za', 'Название Я–А'],
+    ['price', 'НМЦК за ед. — дороже'], ['pricea', 'НМЦК за ед. — дешевле'], ['buy', 'Закупка за ед. — дороже'], ['buya', 'Закупка за ед. — дешевле'],
+    ['sum', 'Сумма позиции — больше'], ['suma', 'Сумма позиции — меньше'], ['qty', 'Количество — больше'], ['qtya', 'Количество — меньше'],
+    ['pr', 'Прибыль — больше'], ['pra', 'Прибыль — сначала убыток'], ['mar', 'Маржа % — выше'], ['mara', 'Маржа % — ниже']
+  ];
+  var LCOL = { name: ['az', 'za'], qty: ['qty', 'qtya'], price: ['price', 'pricea'], buy: ['buy', 'buya'], pr: ['pr', 'pra'] };
+  function lsHtml() {
+    return '<label class="srt' + (S.lsort !== 'doc' ? ' act' : '') + '" title="Сортировка позиций">' + IC.sort +
+      '<select data-lsort aria-label="Сортировка позиций">' + LSORTS.map(function (x) { return '<option value="' + x[0] + '"' + (S.lsort === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select></label>' +
+      '<button class="lsre" data-lsre hidden title="Цены изменились — расставить строки заново">' + IC.sort + '<span>Обновить порядок</span></button>';
+  }
+  function lsSet(k) {
+    S.lsort = k; ls('fdc-lsort', k === 'doc' ? null : k);
+    var so = $('[data-lsort]'); if (so) { so.value = k; so.parentNode.classList.toggle('act', k !== 'doc'); }
+    lines(true);
+  }
+  /* номера строк в нужном порядке; без значения (нет цены, прибыль не считается) — всегда в конце */
+  function lsOrder(d, c) {
+    var k = S.lsort, ix = d.items.map(function (x, i) { return i; });
+    if (!k || k === 'doc') return ix;
+    if (k === 'az' || k === 'za') {
+      var nm = d.items.map(function (it) { return String(it.name || '').replace(/^[^0-9a-zа-яё]+/i, ''); });
+      return ix.sort(function (a, b) { return nm[a].localeCompare(nm[b], 'ru', { numeric: true }) * (k === 'za' ? -1 : 1) || a - b; });
+    }
+    var asc = /a$/.test(k), f = asc ? k.slice(0, -1) : k;
+    var v = d.items.map(function (it, i) {
+      var l = c.lines[i], x = f === 'price' ? num(it.unit_price) : f === 'buy' ? it.purchase_price : f === 'sum' ? l.base :
+        f === 'qty' ? (l.vol !== undefined ? l.vol : num(it.quantity)) : c.unv ? null : f === 'pr' ? l.pr : l.m;
+      return typeof x === 'number' && isFinite(x) ? x : null;
+    });
+    return ix.sort(function (a, b) {
+      if (v[a] === null || v[b] === null) return v[a] === v[b] ? a - b : v[a] === null ? 1 : -1;
+      return (asc ? v[a] - v[b] : v[b] - v[a]) || a - b;
+    });
+  }
+  /* строки стоят не по порядку? (цену вписали — строка сама не прыгает из-под рук, появляется «Обновить порядок») */
+  function lsStale(d, c) {
+    if (!S.lsort || S.lsort === 'doc') return false;
+    var now = $$('.lr[data-i]').map(function (r) { return Number(r.getAttribute('data-i')); });
+    var want = lsOrder(d, c).filter(function (i) { return now.indexOf(i) >= 0; });
+    return now.join() !== want.join();
+  }
+  /* снижение меняют ползунком, вне таблицы — порядок обновляется сам */
+  function lsSoon() {
+    clearTimeout(S.timers.ls);
+    S.timers.ls = setTimeout(function () {
+      var d = S.db[S.cur], box = $('[data-lines]'); if (!d || !box || box.contains(document.activeElement)) return;
+      if (lsStale(d, calc(d))) lines(false);
+    }, 450);
+  }
+  function lsTh(col, t, right) {
+    var p = LCOL[col], on = p.indexOf(S.lsort), asc = on >= 0 && (S.lsort === 'az' || /a$/.test(S.lsort) && S.lsort !== 'za');
+    return '<div' + (right ? ' class="r"' : '') + '><button class="ths' + (on >= 0 ? ' on' : '') + (asc ? ' up' : '') + '" data-lcol="' + col + '" title="Сортировать: ' + esc(t.toLowerCase().replace('нмцк', 'НМЦК')) + '">' + t + IC.sdn + '</button></div>';
+  }
   function lineVisible(it, l) {
     if (S.filter === 'miss') return it.purchase_price === null;
     if (S.filter === 'minus') return l.pr !== null && l.pr < 0;
@@ -3136,7 +3202,8 @@
   function lines(anim) {
     var d = S.db[S.cur], box = $('[data-lines]'); if (!d || !box) return;
     var c = calc(d), rows = [], j = 0;
-    d.items.forEach(function (it, i) {
+    lsOrder(d, c).forEach(function (i) {
+      var it = d.items[i];
       if (!lineVisible(it, c.lines[i])) return;
       rows.push('<div class="lr' + (anim ? ' in' : '') + '" data-i="' + i + '" style="' + (anim ? 'animation-delay:' + Math.min(j++ * 25, 350) + 'ms' : '') + '">' +
         '<div class="c1 nm">' + esc(it.name) + (it.note ? '<small>' + esc(it.note) + '</small>' : '') +
@@ -3148,9 +3215,16 @@
         '<div class="c5 r pr"><span class="lb">Прибыль по строке</span><b data-lp></b><div class="n2" data-lm></div><div class="mb"><i data-lb></i></div></div>' +
         (it.spec ? '<div class="c6 tzw' + (S.tz[i] ? ' on' : '') + '"><div><div class="tz">' + esc(it.spec) + '</div></div></div>' : '') + '</div>');
     });
-    box.innerHTML = '<div class="lr th"><div>Товар</div><div>Количество</div><div class="r">НМЦК за ед.</div><div>Закупка за ед.</div><div class="r">Прибыль по строке</div></div>' +
+    box.innerHTML = '<div class="lr th">' + lsTh('name', 'Товар') + lsTh('qty', 'Количество') + lsTh('price', 'НМЦК за ед.', 1) + lsTh('buy', 'Закупка за ед.') + lsTh('pr', 'Прибыль по строке', 1) + '</div>' +
       (rows.length ? rows.join('') : '<div class="empty">' + (S.filter === 'miss' ? 'Все цены заполнены' : 'Убыточных позиций нет') + '</div>');
     $$('.lr[data-i]', box).forEach(bindLine);
+    $$('[data-lcol]', box).forEach(function (b) {
+      b.onclick = function () {
+        var col = b.getAttribute('data-lcol'), p = LCOL[col], n = p.indexOf(S.lsort);
+        lsSet(n < 0 ? p[0] : n === 0 ? p[1] : 'doc');
+        var nb = $('[data-lcol="' + col + '"]'); if (nb) nb.focus({ preventScroll: true });
+      };
+    });
     updLines();
   }
   function bindLine(row) {
@@ -3294,6 +3368,7 @@
   }
   function updLines(c) {
     var d = S.db[S.cur]; if (!d) return; c = c || calc(d);
+    var re = $('[data-lsre]'); if (re) re.hidden = !lsStale(d, c);
     $$('.lr[data-i]').forEach(function (row) {
       var i = Number(row.getAttribute('data-i')), it = d.items[i], l = c.lines[i];
       var ae = $('[data-after]', row), ah = (d.cut ? '<span>после торгов <b>' + rubk(it.unit_price * c.k) + '</b></span>' : '') + '<span>минус налог ' + fnum(c.tax * 100, 0) + '% <b>' + rubk(it.unit_price * c.k * (1 - c.tax)) + '</b></span>';
@@ -4517,6 +4592,7 @@
     S.pass = ls(LS.pass);
     S.sec = ls('fdc-sec') === 'nf' ? 'nf' : '';
     S.sort = ls('fdc-sort') || 'dl'; if (!SORTS.some(function (x) { return x[0] === S.sort; })) S.sort = 'dl';
+    S.lsort = ls('fdc-lsort') || 'doc'; if (!LSORTS.some(function (x) { return x[0] === S.lsort; })) S.lsort = 'doc';
     var th = ls('fdc-theme'); S.dark = th ? th === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     S.root.classList.toggle('dark', S.dark);
     var B = IDB.boot || {};
