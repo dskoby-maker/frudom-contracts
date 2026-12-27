@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 68;
+  var VER = 69;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -189,7 +189,7 @@
     '#fdc .outf{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;align-items:flex-end}#fdc .outf label{display:flex;flex-direction:column;gap:4px}#fdc .outf label.wide{flex:1;min-width:220px}#fdc .outf small{color:var(--mut);font-size:12px}',
     '#fdc .outf .cutbox{height:42px;font-size:20px;background:var(--sf)}#fdc .outf .cutbox input{width:64px;font-size:20px}#fdc .outb .hst button.on{background:var(--inv);color:var(--invt)}',
     '#fdc .bel b{color:var(--ink);font-weight:650}',
-    '#fdc .tiles{display:grid;grid-template-columns:repeat(4,1fr) 1.4fr;gap:10px;margin-top:22px}',
+    '#fdc .tiles{display:grid;grid-template-columns:repeat(3,1fr) 1.4fr;gap:10px;margin-top:22px}',
     '#fdc .tile{position:relative;text-align:left;background:var(--card);border-radius:20px;padding:16px 16px 15px;min-width:0;transition:background .3s,transform .25s var(--e),box-shadow .3s;animation:fdc-up .6s var(--e) both}',
     '#fdc .tiles .tile:nth-child(2){animation-delay:.04s}#fdc .tiles .tile:nth-child(3){animation-delay:.08s}#fdc .tiles .tile:nth-child(4){animation-delay:.12s}#fdc .tiles .tile:nth-child(5){animation-delay:.16s}',
     '#fdc button.tile{display:flex;flex-direction:column;justify-content:flex-start}',
@@ -384,7 +384,6 @@
     '#fdc .ya:hover{background:var(--inv);color:var(--invt)}#fdc .ya:active{transform:scale(.94)}',
     '#fdc .arf{display:flex;gap:6px 16px;flex-wrap:wrap}#fdc .arf:empty{display:none}',
     '#fdc .lnkb{display:inline;padding:0;background:none;border:0;font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);text-decoration:underline;text-decoration-color:var(--mut2);text-underline-offset:3px;cursor:pointer}',
-    '#fdc .tile em.lgc .lnkb{font-weight:500;color:var(--mut)}#fdc .tile em.lgc .lnkb:hover{color:var(--ink)}#fdc .tile em.lgc .lnkb:disabled{opacity:.45;cursor:default;text-decoration:none;color:var(--mut)}',
     '#fdc .lnkb:hover{text-decoration-color:var(--ink)}#fdc .tile.big .lnkb{color:var(--invt)}',
     '#fdc .strow{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:12px;animation:fdc-up .6s var(--e) .1s both}',
     '#fdc .stc{display:flex;gap:6px;flex-wrap:wrap}',
@@ -400,10 +399,7 @@
     '#fdc .tgm span{margin-right:4px}#fdc .tgm button{height:30px;padding:0 11px;border-radius:10px;font-size:12px;font-weight:500;background:var(--card);color:var(--ink);transition:background .25s,transform .2s var(--e)}',
     '#fdc .tgm button:hover{background:var(--card2)}#fdc .tgm button:active{transform:scale(.93)}#fdc .tgm button[disabled]{opacity:.45}',
     '#fdc .cpl{height:42px;margin-left:auto;padding:0 14px;border-radius:14px}#fdc .cpl+.seg{margin-left:0}',
-    '#fdc .lgg{display:grid;grid-template-columns:1fr 1fr;gap:10px}#fdc .lgg small{display:block;font-size:12.5px;color:var(--mut);margin-bottom:6px}',
-    '#fdc .lgt{margin-top:16px;font-size:16px;color:var(--mut)}#fdc .lgt b{color:var(--ink);font-size:22px;letter-spacing:-.03em}',
-    '@media(max-width:960px){#fdc .kf{grid-template-columns:1fr 1fr}#fdc .kc.ad{grid-column:1/-1}}',
-    '@media(max-width:600px){#fdc .kc{padding:14px 14px;border-radius:20px}#fdc .kc>b{font-size:18px;white-space:normal}#fdc .ar .at b{font-size:13.5px}#fdc .ar{grid-template-columns:24px minmax(0,1fr) auto auto;gap:6px}#fdc .ya{width:40px;padding:0;justify-content:center}#fdc .ya span{display:none}#fdc .nt{min-width:0;flex-basis:100%}#fdc .stc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px;width:calc(100% + 28px)}#fdc .stc button{flex:none}#fdc .cpl{margin-left:0}#fdc .cpl span{display:none}#fdc .lgg{grid-template-columns:1fr}}',
+    '@media(max-width:600px){#fdc .kc{padding:14px 14px;border-radius:20px}#fdc .kc>b{font-size:18px;white-space:normal}#fdc .ar .at b{font-size:13.5px}#fdc .ar{grid-template-columns:24px minmax(0,1fr) auto auto;gap:6px}#fdc .ya{width:40px;padding:0;justify-content:center}#fdc .ya span{display:none}#fdc .nt{min-width:0;flex-basis:100%}#fdc .stc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px;width:calc(100% + 28px)}#fdc .stc button{flex:none}#fdc .cpl{margin-left:0}#fdc .cpl span{display:none}}',
     '#fdc .pill[hidden]{display:none}',
     '#fdc .hbtn.ai{background:var(--card);color:var(--ink)}#fdc .hbtn.ai:hover{background:var(--card2)}#fdc .hbtn.ai svg{color:var(--olive)}',
     '#fdc .qew{display:flex;align-items:center;gap:6px}#fdc .qew .qi{width:96px;height:36px;font-size:14px;background:var(--warnb);border-radius:10px;padding:0 10px}',
@@ -426,7 +422,7 @@
     '#fdc .lr [data-after] span{display:block}#fdc .lr [data-after] b{white-space:nowrap;font-weight:600;color:var(--ink2)}',
     '@media(max-width:600px){#fdc .lr [data-after] span{font-size:12px}}',
     '/* телефон */',
-    '@media(max-width:960px){#fdc .tiles{grid-template-columns:1fr 1fr}#fdc .tile.big{grid-column:1/-1}}',
+    '@media(max-width:960px){#fdc .tiles{grid-template-columns:1fr 1fr}#fdc .tiles .tile:first-child,#fdc .tile.big{grid-column:1/-1}}',
     '@media(max-width:820px){',
     '#fdc .lr.th{display:none}',
     '#fdc .lr{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"n n" "q u" "p r" "t t";gap:12px 14px;padding:18px}',
@@ -880,11 +876,17 @@
   }
   function saveLocal(now) { idbLater('db', function () { return JSON.stringify(S.db); }, now); }
   function touch(d) { d.updated = nowIso(); saveLocal(); push(d.number); }
+  /* Логистики в расчёте нет (VER 69): старая сумма уходит в d.logOld, чтобы её не вычитал и архив в Code.gs */
+  function logOff(d) {
+    if (!d.logistics && !d.logi) return;
+    if (!d.logOld) d.logOld = { sum: d.logistics || 0, logi: d.logi || null };
+    d.logistics = 0; delete d.logi;
+  }
   function push(id) {
     if (!connected() || S.sync === 'off') return;
     clearTimeout(S.timers['p' + id]);
     S.timers['p' + id] = setTimeout(function () {
-      var d = S.db[id]; if (!d) return;
+      var d = S.db[id]; if (!d) return; logOff(d);
       api('cput', { id: id, data: JSON.stringify(d) }).then(function () { S.sync = 'cloud'; paintPst(); wSync(); })
         .catch(function (e) { if (e.message === 'Неизвестная команда') { S.sync = 'off'; paintPst(); } else if (e.message !== 'pass' && /слишком/.test(e.message)) toast(e.message); });
     }, 1200);
@@ -972,11 +974,11 @@
     return {
       schema: 'frudom-contract-v1', number: number.slice(0, 60), title: String(d.title || '').slice(0, 300), customer: String(d.customer || '').slice(0, 300),
       nmck: num(d.nmck) !== null ? num(d.nmck) : Math.round(sum * 100) / 100, tax_percent: num(d.tax_percent) !== null ? num(d.tax_percent) : 8,
-      logistics: Math.max(0, num(d.logistics) || 0), deadline: String(d.deadline || ''), url: String(d.url || ''),
+      logistics: 0, deadline: String(d.deadline || ''), url: String(d.url || ''),
       cut: num(d.cut) !== null ? Math.min(99, Math.max(0, num(d.cut))) : 10, items: items, added: d.added || nowIso(), updated: d.updated || nowIso(),
       info: cleanInfo(d.info),
       status: ST_K[d.status] ? d.status : '', note: String(d.note || '').slice(0, 2000), months: num(d.months) > 0 ? Math.round(num(d.months)) : 0,
-      logi: d.logi && typeof d.logi === 'object' ? { n: num(d.logi.n) || 0, p: num(d.logi.p) || 0 } : null,
+      logOld: d.logOld || (num(d.logistics) > 0 ? { sum: num(d.logistics), logi: d.logi || null } : null),
       qm: d.qm === 'qty' || d.qm === 'money' ? d.qm : '', use: num(d.use) > 0 && num(d.use) <= 100 ? num(d.use) : 0,
       kind: d.kind === 'nonfood' || d.kind === 'food' ? d.kind : '',
       usum: num(d.usum) > 0 ? num(d.usum) : 0, usrc: String(d.usrc || '').slice(0, 200)
@@ -1004,12 +1006,12 @@
   function importData(raw) {
     var d = normalize(raw), old = S.db[d.number], upd = !!old;
     if (old) {
-      /* тот же контракт ещё раз: сохраняем мои цены, снижение и логистику */
+      /* тот же контракт ещё раз: сохраняем мои цены и снижение */
       var mine = {}; old.items.forEach(function (x) { if (x.purchase_price !== null) mine[norm(x.name) + '|' + unitN(x.unit) + '|' + x.unit_price] = x; });
       d.items.forEach(function (x) { var m = mine[norm(x.name) + '|' + unitN(x.unit) + '|' + x.unit_price]; if (x.purchase_price === null && m) { x.purchase_price = m.purchase_price; x.src = m.src; } });
-      d.cut = old.cut; if (!raw.logistics && old.logistics) d.logistics = old.logistics; d.added = old.added; if (old.qm) d.qm = old.qm; if (old.use) d.use = old.use;
+      d.cut = old.cut; d.added = old.added; if (old.qm) d.qm = old.qm; if (old.use) d.use = old.use;
       if (!d.months && old.months) d.months = old.months;
-      if (!d.status && old.status) d.status = old.status; if (!d.note && old.note) d.note = old.note; if (!d.logi && old.logi) d.logi = old.logi;
+      if (!d.status && old.status) d.status = old.status; if (!d.note && old.note) d.note = old.note; if (!d.logOld && old.logOld) d.logOld = old.logOld;
       if (!d.info && old.info) d.info = old.info;
       if (old.fresh && !d.status) d.fresh = old.fresh; /* «новый» не возвращаем, если уже открывали или ставили статус */
       var specs = {}; old.items.forEach(function (x) { if (x.spec) specs[norm(x.name)] = x.spec; });
@@ -2489,8 +2491,8 @@
   }
   function calc(d) { var o = calc0(d); o.chk = uChk(d); o.unv = !!(o.chk && o.chk.st !== 'ok'); return o; }
   function calc0(d) {
-    var k = 1 - (d.cut || 0) / 100, tax = (num(d.tax_percent) === null ? 8 : num(d.tax_percent)) / 100, log = d.logistics || 0;
-    var o = { k: k, tax: tax, log: log, lines: [], sum: 0, rev: 0, cost: 0, known: 0, kRev: 0, miss: 0, minus: 0 };
+    var k = 1 - (d.cut || 0) / 100, tax = (num(d.tax_percent) === null ? 8 : num(d.tax_percent)) / 100;
+    var o = { k: k, tax: tax, lines: [], sum: 0, rev: 0, cost: 0, known: 0, kRev: 0, miss: 0, minus: 0 };
     if (qMode(d)) {
       var U = useOf(d) / 100, R = num(d.nmck) * U, w = qShares(d), A = 0, Wk = 0, worst = null;
       o.um = { use: U * 100, R: R, nmck: num(d.nmck) };
@@ -2505,13 +2507,12 @@
       });
       o.um.worst = worst;
       o.taxSum = o.rev * tax; o.full = o.miss === 0;
-      var lg = o.full ? log : log * (Wk || 0);
-      o.profit = o.kRev * (1 - tax) - o.cost - lg;
+      o.profit = o.kRev * (1 - tax) - o.cost;
       o.margin = o.kRev > 0 ? o.profit / o.kRev : 0;
-      o.inv = o.cost + lg; o.roi = o.inv > 0 ? o.profit / o.inv : null;
-      /* снижение, при котором маржа = m: A / k = 1 − налог − m − логистика / выручка */
+      o.inv = o.cost; o.roi = o.inv > 0 ? o.profit / o.inv : null;
+      /* снижение, при котором маржа = m: A / k = 1 − налог − m */
       var a = Wk > 0 ? A / Wk : 0;
-      o.cutFor = function (m) { var den = 1 - tax - m - (R > 0 ? log / R : 0); return den > 0 && a > 0 ? 1 - a / den : -1; };
+      o.cutFor = function (m) { var den = 1 - tax - m; return den > 0 && a > 0 ? 1 - a / den : -1; };
       o.be = o.full && R > 0 ? o.cutFor(0) : null;
       return o;
     }
@@ -2524,12 +2525,12 @@
     });
     o.taxSum = o.rev * tax;
     o.full = o.miss === 0;
-    o.profit = o.full ? o.rev - o.taxSum - o.cost - log : o.kRev * (1 - tax) - o.cost - log;
+    o.profit = o.full ? o.rev - o.taxSum - o.cost : o.kRev * (1 - tax) - o.cost;
     o.margin = o.rev > 0 ? o.profit / (o.full ? o.rev : o.kRev || 1) : 0;
-    /* ROI — прибыль от вложенных денег: закупка + логистика (налог платится из выручки, не вкладывается) */
-    o.inv = o.cost + log; o.roi = o.inv > 0 ? o.profit / o.inv : null;
+    /* ROI — прибыль от вложенных в закупку денег (налог платится из выручки, не вкладывается) */
+    o.inv = o.cost; o.roi = o.inv > 0 ? o.profit / o.inv : null;
     /* максимальное снижение без убытка */
-    o.cutFor = function (m) { var den = 1 - tax - m; return den > 0 && o.sum > 0 ? 1 - (o.cost + log) / den / o.sum : -1; };
+    o.cutFor = function (m) { var den = 1 - tax - m; return den > 0 && o.sum > 0 ? 1 - o.cost / den / o.sum : -1; };
     o.be = o.full && o.sum > 0 ? o.cutFor(0) : null;
     return o;
   }
@@ -2995,20 +2996,18 @@
       '<label class="tile edit" title="Можно вписать цену, по которой готовы подписать контракт"><small>Цена контракта</small><div class="tin"><input data-price inputmode="decimal"><span>₽</span></div><em data-k1></em></label>' +
       '<button class="tile" data-t="tax"><small data-taxl>Налог</small><b data-v="tax"></b><em>с суммы контракта</em></button>' +
       '<button class="tile" data-t="cost"><small>Закупка</small><b data-v="cost"></b><em data-k3></em></button>' +
-      '<label class="tile edit"><small>Логистика</small><div class="tin"><input data-log inputmode="decimal" placeholder="0"><span>₽</span></div><em><button class="lnkb" data-logi>' + (d.logi && d.logi.n ? d.logi.n + ' рейсов × ' + rub(d.logi.p) : 'посчитать по рейсам') + '</button></em><em class="lgc"><button class="lnkb" data-logx title="Убрать сумму логистики и рейсы">очистить</button></em></label>' +
-      '<button class="tile big" data-t="profit"><small data-pl>Прибыль</small><b data-v="profit"></b><em data-v="margin"></em><em class="roi" data-v="roi" title="Сколько процентов прибыли на вложенные деньги: прибыль ÷ (закупка + логистика)"></em></button>' +
+      '<button class="tile big" data-t="profit"><small data-pl>Прибыль</small><b data-v="profit"></b><em data-v="margin"></em><em class="roi" data-v="roi" title="Сколько процентов прибыли на вложенные деньги: прибыль ÷ закупка"></em></button>' +
       '</div><div class="pm" data-pm></div><div data-warn></div></section>' +
       '<div class="lhd"><h2>Позиции <span class="mut" style="font-weight:600">' + d.items.length + '</span></h2>' +
       '<button class="btn sec cpl" data-cpl title="Скопировать список товаров для закупщика">' + IC.cp + '<span>Список</span></button>' +
       (d.items.length > 1 ? lsHtml() : '') +
       '<div class="seg" data-seg><i></i><button data-f="all">Все</button><button data-f="miss">Без цены<b data-cnt="miss"></b></button><button data-f="minus">В минус<b data-cnt="minus"></b></button></div></div>' +
       '<div class="lines" data-lines></div>' +
-      '<p class="mut sm" style="margin-top:14px">Налог ' + fnum(c.tax * 100, 1) + '% считается с полной суммы контракта, НДС не вычитается. Расчёт сохраняется сам' + (connected() ? ' — на этом устройстве и в таблице.' : ' на этом устройстве.') + '</p>' +
+      '<p class="mut sm" style="margin-top:14px">Налог ' + fnum(c.tax * 100, 1) + '% считается с полной суммы контракта, НДС не вычитается, доставка в расчёт не входит. Расчёт сохраняется сам' + (connected() ? ' — на этом устройстве и в таблице.' : ' на этом устройстве.') + '</p>' +
       '</div></div>';
     if (quiet) $$('.panel', main).forEach(function (p) { p.style.animation = 'none'; });
-    var cutR = $('[data-cut]'), cutN = $('[data-cutn]'), priceI = $('[data-price]'), logI = $('[data-log]');
-    moneyIn(priceI); moneyIn(logI);
-    logI.value = d.logistics ? moneyShow(d.logistics) : '';
+    var cutR = $('[data-cut]'), cutN = $('[data-cutn]'), priceI = $('[data-price]');
+    moneyIn(priceI);
     var setCut = function (v, from) {
       v = Math.max(0, Math.min(99, Math.round(v * 10) / 10)); d.cut = v;
       if (from !== 'r') cutR.value = Math.min(50, v);
@@ -3022,14 +3021,7 @@
     $$('[data-q]', main.querySelector('.quick')).forEach(function (b) { b.onclick = function () { setCut(Number(b.getAttribute('data-q'))); }; });
     priceI.oninput = function () { var v = num(priceI.value), cc = calc(d); if (cc.um) return; if (v !== null && cc.sum > 0) setCut((1 - v / cc.sum) * 100, 'p'); };
     priceI.onblur = function () { upd(); };
-    var logX = $('[data-logx]'), logXs = function () { logX.disabled = !logI.value && !d.logistics && !d.logi; }; logXs();
-    logI.oninput = function () { d.logistics = Math.max(0, num(logI.value) || 0); logXs(); upd('l'); touchSoon(d); };
-    logX.onclick = function (e) {
-      e.preventDefault(); var was = d.logistics;
-      d.logistics = 0; d.logi = null; logI.value = ''; logI.classList.remove('long'); $('[data-logi]').textContent = 'посчитать по рейсам';
-      logXs(); upd(); touch(d); toast('Логистика очищена' + (was ? ' — было ' + rub(was) : ''));
-    };
-    [priceI, logI, cutN].forEach(function (i) { i.onkeydown = function (e) { if (e.key === 'Enter') i.blur(); }; });
+    [priceI, cutN].forEach(function (i) { i.onkeydown = function (e) { if (e.key === 'Enter') i.blur(); }; });
     $('[data-back]').onclick = function () { go(''); }; backStick();
     $('[data-exp]').onclick = function () { exportFile(d); };
     $('[data-info]').onclick = function () { infoDlg(d); };
@@ -3039,7 +3031,6 @@
     $('[data-sum]').onclick = function () { copyText(sumText(d), 'Сводка скопирована — вставьте в MAX'); };
     $('[data-cpn]').onclick = function () { var n = String(d.number).replace(/\D/g, '') || String(d.number); copyText(n, 'Номер скопирован: ' + n); };
     $('[data-cpl]').onclick = function () { copyText(listText(d), 'Список товаров скопирован'); };
-    $('[data-logi]').onclick = function (e) { e.preventDefault(); logiDlg(d); };
     var i2 = $('[data-info2]'); if (i2) i2.onclick = function () { infoDlg(d); };
     var nt = $('[data-note]'), ntFit = function () { nt.style.height = '34px'; nt.style.height = Math.min(240, nt.scrollHeight + 2) + 'px'; };
     nt.oninput = function () { d.note = nt.value.slice(0, 2000); ntFit(); touchSoon(d); }; ntFit();
@@ -3088,7 +3079,7 @@
     L.push('');
     if (c.um) L.push('Цена за единицу: снижение ' + fnum(d.cut || 0, 1) + '% · количество не указано — выручка по заявкам ≈ ' + rub(c.rev) + ' (' + fnum(c.um.use, 0) + '% от НМЦК)');
     else L.push('Снижение ' + fnum(d.cut || 0, 1) + '% → цена ' + rub(c.rev));
-    L.push('Закупка: ' + rub(c.cost) + (c.full ? '' : ' (цены у ' + c.known + ' из ' + d.items.length + ')') + ' · налог ' + fnum(c.tax * 100, 1) + '%: ' + rub(c.taxSum) + (c.log ? ' · логистика: ' + rub(c.log) : ''));
+    L.push('Закупка: ' + rub(c.cost) + (c.full ? '' : ' (цены у ' + c.known + ' из ' + d.items.length + ')') + ' · налог ' + fnum(c.tax * 100, 1) + '%: ' + rub(c.taxSum));
     if (c.unv) L.push('⚠ Цены за единицу не сверены с извещением — прибыль не считаю, заявку не подавать до сверки.');
     else L.push('Прибыль: ' + rub(c.profit) + ' · маржа ' + fnum(c.margin * 100, 1) + '%' + (c.roi !== null ? ' · ROI ' + fnum(c.roi * 100, 1) + '% на вложенные' : ''));
     var mo = monthsOf(d); if (mo) L.push('В месяц (' + mo.n + ' мес.): чистыми ' + rub(c.profit / mo.n) + ' · закупка ' + rub(c.cost / mo.n));
@@ -3100,18 +3091,6 @@
   }
   function listText(d) {
     return (d.title || 'Закупка № ' + d.number) + '\n' + d.items.map(function (it, j) { return (j + 1) + '. ' + it.name + ' — ' + qty(it.quantity) + ' ' + it.unit + (it.purchase_price !== null ? ' (закупка ' + rubk(it.purchase_price) + ')' : ''); }).join('\n');
-  }
-  function logiDlg(d) {
-    var L = d.logi || { n: 0, p: 0 };
-    var s = sheet('<div class="hd"><div class="tx"><h2>Посчитать логистику</h2><div class="mut sm" style="margin-top:4px">Сколько рейсов за весь контракт и сколько стоит один рейс (бензин, водитель, грузчики).</div></div><button class="ib" data-x>' + IC.x + '</button></div>' +
-      '<div class="bd"><div class="lgg"><label><small>Рейсов за контракт</small><input class="inp" data-lgn inputmode="numeric" value="' + (L.n || '') + '" placeholder="например, 50"></label>' +
-      '<label><small>Один рейс, ₽</small><input class="inp" data-lgp inputmode="decimal" value="' + moneyShow(L.p || null) + '" placeholder="например, 3 000"></label></div>' +
-      '<div class="lgt" data-lt></div></div>' +
-      '<div class="ft"><button class="btn gh" data-x>Отмена</button><button class="btn pri" data-ok>Поставить в расчёт</button></div>');
-    var n = $('[data-lgn]', s.el), p = $('[data-lgp]', s.el), out = $('[data-lt]', s.el); moneyIn(p);
-    var r = function () { var a = Math.max(0, Math.round(num(n.value) || 0)), b = Math.max(0, num(p.value) || 0); out.innerHTML = a && b ? a + ' × ' + rub(b) + ' = <b>' + rub(a * b) + '</b>' : 'Впишите оба числа'; return { n: a, p: b }; };
-    n.oninput = p.oninput = r; r(); setTimeout(function () { n.focus(); }, 60);
-    $('[data-ok]', s.el).onclick = function () { var v = r(); if (!v.n || !v.p) return; d.logi = v; d.logistics = v.n * v.p; s.close(); touch(d); view(d.number, true); toast('Логистика: ' + rub(d.logistics)); };
   }
   function touchSoon(d) { clearTimeout(S.timers.t); S.timers.t = setTimeout(function () { touch(d); }, 500); }
   function seg(instant) {
@@ -3271,10 +3250,10 @@
     var be = $('[data-be]', M); be.style.left = Math.min(100, b) + '%'; be.style.opacity = bePct === null || bePct > 50 || bePct < 0 ? '0' : '.7';
     var bel = $('[data-bel]', M);
     if (c.full && c.um) {
-      bel.innerHTML = bePct <= 0 ? '<span class="neg">Убыток даже без снижения — закупка и логистика дороже, чем платит заказчик.</span>' :
+      bel.innerHTML = bePct <= 0 ? '<span class="neg">Убыток даже без снижения — закупка дороже, чем платит заказчик.</span>' :
         'Без убытка можно снижать цены за единицу до <b>' + fnum(Math.floor(bePct * 10) / 10, 1) + '%</b> · сумма контракта остаётся <b>' + rub(c.um.nmck) + '</b>, за неё повезёте больше товара';
     } else if (c.full) {
-      bel.innerHTML = bePct <= 0 ? '<span class="neg">Убыток даже без снижения — закупка и логистика дороже контракта.</span>' :
+      bel.innerHTML = bePct <= 0 ? '<span class="neg">Убыток даже без снижения — закупка дороже контракта.</span>' :
         'Без убытка можно снижать до <b>' + fnum(Math.floor(bePct * 10) / 10, 1) + '%</b> · минимальная цена <b>' + rub(c.sum * (1 - bePct / 100)) + '</b>';
     } else bel.innerHTML = '<span>Не хватает закупочных цен у ' + c.miss + ' ' + plural(c.miss, 'позиции', 'позиций', 'позиций') + ' — порог без убытка появится, когда заполните все.</span>';
     var ac = $('[data-advc]', M);
@@ -3318,8 +3297,7 @@
     ph = mo ? '<button class="pmh" data-pmset title="Изменить число месяцев">В месяц · ' + mo.n + ' мес.' + (mo.own ? '' : ' <span>' + esc(mo.how) + '</span>') + ' <i>изменить</i></button>' +
       '<div class="pmc' + (c.profit < 0 ? ' neg' : ' pos') + '"><small>Чистыми в месяц</small><b>' + rub(c.profit / mo.n) + '</b></div>' +
       '<div class="pmc"><small>Закупка в месяц</small><b>' + rub(c.cost / mo.n) + '</b>' + (c.full ? '' : '<em>по ' + c.known + ' из ' + d.items.length + '</em>') + '</div>' +
-      '<div class="pmc"><small>Выручка в месяц</small><b>' + rub(c.rev / mo.n) + '</b></div>' +
-      (c.log ? '<div class="pmc"><small>Логистика в месяц</small><b>' + rub(c.log / mo.n) + '</b></div>' : '')
+      '<div class="pmc"><small>Выручка в месяц</small><b>' + rub(c.rev / mo.n) + '</b></div>'
       : '<button class="pmh" data-pmset>Посчитать в месяц — <i>впишите срок поставок</i></button>';
     if (c.unv) ph = '<div class="pmh">В месяц — появится после сверки цен с извещением</div>';
     if (pm._h !== ph) { pm._h = ph; pm.innerHTML = ph; var pms = $('[data-pmset]', pm); if (pms) pms.onclick = function () { monthsDlg(d); }; }
@@ -3530,7 +3508,7 @@
     var html = '<div class="hd"><div class="tx"><h2>' + (t === 'tax' ? 'Налог' : 'Как получилась прибыль') + '</h2><div class="mut sm" style="margin-top:4px">Снижение ' + fnum(d.cut, 1) + '%</div></div><button class="ib" data-x>' + IC.x + '</button></div><div class="bd">' +
       '<div class="brk"><span>Цена контракта' + (c.full ? '' : ' (по позициям с ценой)') + '</span><b>' + rub(c.full ? c.rev : c.kRev) + '</b>' +
       '<span>− Налог ' + fnum(c.tax * 100, 1) + '% с суммы контракта</span><b>' + rub((c.full ? c.rev : c.kRev) * c.tax) + '</b>' +
-      '<span>− Закупка</span><b>' + rub(c.cost) + '</b><span>− Логистика</span><b>' + rub(c.log) + '</b>' +
+      '<span>− Закупка</span><b>' + rub(c.cost) + '</b>' +
       '<span class="s">= Прибыль</span><b class="s ' + (c.profit < 0 ? 'neg' : 'pos') + '">' + rub(c.profit) + '</b></div>' +
       (t === 'tax' ? '<p class="mut sm" style="margin-top:16px">Налог ' + fnum(c.tax * 100, 1) + '% берётся с полной суммы контракта. НДС не вычитается — он считается отдельно.</p>' : '') +
       (!c.full ? '<p class="mut sm" style="margin-top:16px">Нет закупочной цены у ' + c.miss + ' ' + plural(c.miss, 'позиции', 'позиций', 'позиций') + ' — они в прибыль не вошли.</p>' : '') +
