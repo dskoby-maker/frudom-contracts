@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 69;
+  var VER = 70;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -503,6 +503,7 @@
     '#fdc.thx,#fdc.thx *{transition:background-color .35s ease,color .35s ease,border-color .35s ease!important}',
     /* победители: субпоставки наших позиций (VER 33) */
     '#fdc .pill.veg{background:#E9EFDD;color:#3E6B23}#fdc.dark .pill.veg{background:rgba(180,188,120,.14);color:#C9D08F}',
+    '#fdc .pill.sent{background:#E3ECF7;color:#2D5B8C;font-weight:650}#fdc.dark .pill.sent{background:rgba(120,160,220,.16);color:#A9C6EC}',
     '#fdc .wst{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin-top:12px;padding:12px 16px;border-radius:18px;background:var(--sf);font-size:14px;animation:fdc-up .6s var(--e) .08s both}',
     '#fdc .wst b{font-weight:650}#fdc .wst .mut{font-size:13px}#fdc .wst .btn{height:36px;border-radius:12px;padding:0 14px;margin-left:auto}',
     '#fdc .woff{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-radius:16px;background:var(--card);font-size:13.5px;margin:0 0 14px}',
@@ -4045,7 +4046,7 @@
         if (r.kind === 't' && r.data && r.data.id) { var t0 = mkNorm(r.data); if (!t0.skip) MT[t0.id] = t0; }
         if (r.kind === 'q' && r.data && r.data.id) HQ[r.data.id] = r.data;
       });
-      S.hq = HQ;
+      S.hq = HQ; S.seen = j.seen || null;
       if (!S.mk) S.mkT = MT;
       S.pk = { t: T, at: Date.now() }; S.adv = null; navSync(); archLoad();
       if (S.page === 'pick') pkView(true);
@@ -4184,6 +4185,13 @@
     if (!line) return '';
     return '<div class="pkadv">' + (advVerdict(o) || (o.be === null ? '<span class="mut">Порог без убытка не посчитан — у позиций нет наших цен.</span>' : '')) + '<div class="mut sm">' + line + (o.beCov !== null && o.beCov < 100 ? ' <span class="mut">(наши цены есть у ' + o.beCov + '% суммы)</span>' : '') + '</div></div>';
   }
+  /* «Уже присылали» (VER 70): номер закупки был в сообщении тендерщика в Максе (лист «Из группы», Code.gs v16) */
+  function pkSeenOf(r) { return S.seen && r && r.id ? S.seen[String(r.id)] || null : null; }
+  function pkSeen(r) {
+    var x = pkSeenOf(r); if (!x) return '';
+    var who = String(x[0] || '').split(' ')[0], when = dRu(x[1]);
+    return '<span class="pill sent" title="' + esc(['Прислали в группу', x[0], dtRu(x[1]), x[2]].filter(Boolean).join(' · ')) + '">✓ Уже присылали' + (who || when ? ' · ' + esc([who, when].filter(Boolean).join(', ')) : '') + '</span>';
+  }
   function pkGrp(r) { return (r.grp || []).map(function (g) { return '<span class="pill veg">' + esc(OUR_G[g] || g) + '</span>'; }).join(''); }
   function pkRow(r, i) {
     return '<div class="mkc" data-pkt="' + esc(r.id) + '" role="button" tabindex="0" style="animation-delay:' + Math.min((i || 0) * 15, 300) + 'ms">' +
@@ -4193,7 +4201,7 @@
       '<span><small>Наши позиции</small><b class="pos">' + (r.items && r.items.length ? (r.noSum ? '≈ ' : '') + rub(num(r.ourSum) || 0) + ' <em>' + fnum(num(r.share) || 0, 0) + '%</em>' : 'состав не указан') + '</b></span>' +
       '<span><small>Подача до</small><b>' + esc(pkDl(r) || '—') + '</b></span></div>' +
       pkAdvHtml(r) +
-      '<div class="pkf">' + pkLeft(r) + pkGrp(r) + '<span class="sp"></span>' + PKW.map(function (m) { return '<button class="pkb' + (r.my === m[0] ? ' on' : '') + '" data-pkmy="' + esc(m[0]) + '" data-pkid="' + esc(r.id) + '">' + m[1] + '</button>'; }).join('') + '</div></div>';
+      '<div class="pkf">' + pkLeft(r) + pkSeen(r) + pkGrp(r) + '<span class="sp"></span>' + PKW.map(function (m) { return '<button class="pkb' + (r.my === m[0] ? ' on' : '') + '" data-pkmy="' + esc(m[0]) + '" data-pkid="' + esc(r.id) + '">' + m[1] + '</button>'; }).join('') + '</div></div>';
   }
   function pkContract(r) {
     var facts = [['Способ', r.type], ['Площадка', r.etp], ['Подача заявок до', pkDl(r)], ['Торги', r.torgi], ['Обеспечение заявки', r.bid ? rub(r.bid) : ''], ['Обеспечение контракта', r.ens ? rub(r.ens) : ''], ['Срок', r.term], ['Только СМП', r.smp ? 'да' : ''], ['Контакт заказчика', [r.who, r.tel, r.mail].filter(Boolean).join(', ')]].filter(function (x) { return x[1]; }).map(function (x) { return { k: x[0], v: String(x[1]) }; });

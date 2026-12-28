@@ -9,7 +9,7 @@
  * Все ключи и пароль лежат в листе «Настройки» этой таблицы — в коде их нет.
  * Обновлять код можно целиком: настройки и контракты при этом не теряются.
  */
-const CODE_VER = 15;
+const CODE_VER = 16;
 
 const SH_SET = 'Настройки';
 const SH_CON = 'Контракты';
@@ -46,6 +46,7 @@ function onOpen() {
     .addItem('1. Первая настройка', 'setup')
     .addItem('Проверить бота и ключ ИИ', 'checkAll')
     .addItem('Забрать новые сейчас', 'tickNow')
+    .addItem('Загрузить историю группы тендерщиков', 'seenHistoryAll')
     .addSeparator()
     .addItem('Остановить автопроверку', 'stopTimer')
     .addToUi();
@@ -211,11 +212,14 @@ function pollMax_() {
         try {
           if (u.update_type === 'message_created' && u.message) handleMsg_(u.message);
           else if (u.update_type === 'bot_started') botHello_(u);
+          else if (u.update_type === 'bot_added' && u.chat_id) props.setProperty('GH_TODO', String(u.chat_id));
         } catch (e) { props.setProperty('LAST_ERR', now_() + ' сообщение: ' + e.message); }
       }
       if (res.marker !== undefined && res.marker !== null) props.setProperty('MAX_MARKER', String(res.marker));
       if (ups.length < 100) break;
     }
+    const todo = props.getProperty('GH_TODO');
+    if (todo) { props.deleteProperty('GH_TODO'); try { seenHistory_(todo); } catch (e) { props.setProperty('LAST_ERR', now_() + ' история группы: ' + e.message); } }
   } finally { lock.releaseLock(); }
 }
 
@@ -241,6 +245,13 @@ function handleMsg_(m) {
   const rc = m.recipient || {};
   const chat = rc.chat_id ? String(rc.chat_id) : (sender.user_id ? 'u' + sender.user_id : '');
   const dialog = rc.chat_type === 'dialog' || !rc.chat_type;
+  try { seenFromMsg_(m, chat); } catch (e) { /* отметка «уже присылали» не важнее остального */ }
+  if (!dialog) {
+    // группа тендерщиков (v16): только запоминаем номера закупок, архивы не качаем и в «Контракты» не пишем
+    const props = PropertiesService.getScriptProperties();
+    if (rc.chat_id && !props.getProperty('GH_' + rc.chat_id)) props.setProperty('GH_TODO', String(rc.chat_id));
+    return;
+  }
   const isOwner = dialog ? claimOwner_(chat, sender) : false;
 
   const parts = [];
@@ -1800,12 +1811,102 @@ function mkSheet_() {
 }
 function mkList_() {
   const sh = mkSheet_(), n = sh.getLastRow();
-  if (n < 2) return { ok: true, ver: CODE_VER, rows: [] };
+  if (n < 2) return { ok: true, ver: CODE_VER, rows: [], seen: seenMap_() };
   const v = sh.getRange(2, 1, n - 1, 8).getDisplayValues();
   return { ok: true, ver: CODE_VER, rows: v.filter(function (r) { return r[0]; }).map(function (r) {
     let d = {}; try { d = r[4] ? JSON.parse(r[4]) : {}; } catch (e) { d = {}; }
     return { key: r[0], kind: r[1], inn: r[2], name: r[3], data: d, my: r[5], note: r[6], updated: r[7] };
-  }) };
+  }), seen: seenMap_() };
+}
+
+/* ───────────────────────── «Уже присылали» (v16, 28.12.2026) ─────────────────────────
+ * Лист «Из группы»: номера закупок из сообщений тендерщиков в Максе (группа, где есть бот, и переписка с ботом).
+ * Номер ищется в тексте, ссылках и именах файлов: 223-ФЗ — 11 цифр с «3», 44-ФЗ — 19 цифр с «0».
+ * Страница «Подборка» показывает у такой закупки «Уже присылали». */
+const SH_SEEN = 'Из группы';
+function seenSheet_() {
+  const ss = ss_(); let sh = ss.getSheetByName(SH_SEEN);
+  if (!sh) {
+    sh = ss.insertSheet(SH_SEEN);
+    sh.getRange(1, 1, 1, 5).setValues([['Номер закупки', 'Кто прислал', 'Когда', 'Название', 'Чат (не менять)']]).setFontWeight('bold');
+    sh.setFrozenRows(1); sh.setColumnWidth(4, 360);
+  }
+  return sh;
+}
+function seenNums_(text) {
+  const out = [], re = /(?:^|\D)(3\d{10}|0\d{18})(?!\d)/g; let m;
+  while ((m = re.exec(String(text || '')))) if (out.indexOf(m[1]) < 0) out.push(m[1]);
+  return out;
+}
+function seenFromMsg_(m, chat) {
+  const sender = m.sender || {};
+  if (sender.is_bot) return 0;
+  let who = [sender.first_name, sender.last_name].filter(String).join(' ') || sender.name || '';
+  if (m.link && m.link.type === 'forward' && m.link.sender) { const fs = m.link.sender; who = [fs.first_name, fs.last_name].filter(String).join(' ') || fs.name || who; }
+  const parts = []; if (m.body) parts.push(m.body); if (m.link) { const b = m.link.message || m.link.body; if (b) parts.push(b); }
+  let text = '', title = '';
+  parts.forEach(function (p) {
+    text += '\n' + String(p.text || '');
+    (p.attachments || []).forEach(function (a) { text += '\n' + String(a.filename || '') + ' ' + String(a.payload && a.payload.url || ''); });
+    if (!title) title = String(p.text || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(function (l) { return l.length > 3 && !/^https?:/i.test(l); })[0] || '';
+  });
+  const nums = seenNums_(text);
+  if (!nums.length) return 0;
+  const ts = m.timestamp ? Utilities.formatDate(new Date(Number(m.timestamp)), TZ, "yyyy-MM-dd'T'HH:mm:ss") : now_();
+  return seenAdd_(nums.map(function (n) { return [n, who, ts, title.slice(0, 300), String(chat || '')]; }));
+}
+function seenAdd_(rows) {
+  if (!rows.length) return 0;
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const sh = seenSheet_(), n = sh.getLastRow();
+    const v = n >= 2 ? sh.getRange(2, 1, n - 1, 3).getDisplayValues() : [];
+    const at = {}; v.forEach(function (r, i) { if (r[0]) at[r[0]] = { r: i + 2, ts: r[2] }; });
+    const add = [];
+    rows.forEach(function (r) {
+      const k = at[r[0]];
+      if (!k) { add.push(r); at[r[0]] = { r: -1, ts: r[2] }; }
+      else if (k.r > 0 && r[2] && k.ts && r[2] < k.ts) { sh.getRange(k.r, 1, 1, 5).setNumberFormat('@').setValues([r]); k.ts = r[2]; } // оставляем самое первое сообщение
+    });
+    if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 5).setNumberFormat('@').setValues(add);
+    return add.length;
+  } finally { lock.releaseLock(); }
+}
+/** История группы за последние ~60 дней (один раз, когда бот впервые увидел группу). */
+function seenHistory_(chatId) {
+  const props = PropertiesService.getScriptProperties();
+  const lim = Date.now() - 60 * 864e5; let to = 0, got = 0;
+  for (let page = 0; page < 30; page++) {
+    const res = maxApi_('get', '/messages?chat_id=' + chatId + '&count=100' + (to ? '&to=' + to : ''));
+    const ms = res.messages || [];
+    if (!ms.length) break;
+    let oldest = Infinity;
+    ms.forEach(function (m) { got += seenFromMsg_(m, chatId); if (m.timestamp && m.timestamp < oldest) oldest = m.timestamp; });
+    if (oldest === Infinity || oldest < lim || ms.length < 100) break;
+    to = oldest - 1;
+    Utilities.sleep(300);
+  }
+  props.setProperty('GH_' + chatId, now_());
+  return got;
+}
+/** Меню: загрузить историю всех групп, где есть бот. */
+function seenHistoryAll() {
+  const res = maxApi_('get', '/chats?count=100'), out = [];
+  (res.chats || []).filter(function (c) { return c.type === 'chat'; }).forEach(function (c) {
+    try { out.push((c.title || c.chat_id) + ': новых номеров ' + seenHistory_(c.chat_id)); } catch (e) { out.push((c.title || c.chat_id) + ': ошибка — ' + e.message); }
+  });
+  try { SpreadsheetApp.getUi().alert(out.length ? out.join('\n') : 'Бот не состоит ни в одной группе.'); } catch (e) { /* без окна */ }
+  return out;
+}
+function seenMap_() {
+  const o = {};
+  try {
+    const sh = seenSheet_(), n = sh.getLastRow();
+    if (n >= 2) sh.getRange(2, 1, n - 1, 4).getDisplayValues().forEach(function (r) { if (r[0]) o[r[0]] = [r[1], r[2], r[3]]; });
+    // закупки, которые пересылали боту лично (лист «Контракты»)
+    table_().rows.forEach(function (r) { const id = String(r.id || ''); if (/^(3\d{10}|0\d{18})$/.test(id) && !o[id]) o[id] = [r.from || '', String(r.received || ''), r.title || '']; });
+  } catch (e) { /* пусто */ }
+  return o;
 }
 function mkPut_(rows) {
   if (typeof rows === 'string') { try { rows = JSON.parse(rows); } catch (e) { rows = []; } }
