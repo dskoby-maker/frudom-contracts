@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 69;
+  var VER = 70;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -177,6 +177,7 @@
     '#fdc .adv{display:inline-flex;align-items:center;gap:6px;font-weight:650;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--card)}#fdc .adv i{width:8px;height:8px;border-radius:50%;background:currentColor}',
     '#fdc .adv.hi{background:var(--okb);color:var(--ok)}#fdc .adv.mid{background:var(--warnb);color:var(--warn)}#fdc .adv.lo{background:var(--badb);color:var(--bad)}',
     '#fdc .pkadv{margin:10px 0 2px;font-size:14px;line-height:1.5}#fdc .pkadv .mut.sm{margin-top:3px}',
+    '#fdc .pkseen{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin:10px 0}#fdc .pill.seen{background:#E4E0F5;color:#4B3F8F;font-weight:650}#fdc.dark .pill.seen{background:rgba(160,146,240,.2);color:#C9C0FA}#fdc .mkc.seen{box-shadow:0 0 0 2px #8D80D6 inset}',
     '#fdc .hcb{margin-top:14px;padding-top:12px;border-top:1px solid var(--ln,rgba(0,0,0,.08));font-size:14px;line-height:1.45}#fdc .hcb:empty{display:none}',
     '#fdc .hch{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}#fdc .hch b{font-size:15px}',
     '#fdc .hcsum{margin:0 0 8px}#fdc .hcl{display:flex;flex-direction:column;gap:4px}',
@@ -4185,10 +4186,27 @@
     return '<div class="pkadv">' + (advVerdict(o) || (o.be === null ? '<span class="mut">Порог без убытка не посчитан — у позиций нет наших цен.</span>' : '')) + '<div class="mut sm">' + line + (o.beCov !== null && o.beCov < 100 ? ' <span class="mut">(наши цены есть у ' + o.beCov + '% суммы)</span>' : '') + '</div></div>';
   }
   function pkGrp(r) { return (r.grp || []).map(function (g) { return '<span class="pill veg">' + esc(OUR_G[g] || g) + '</span>'; }).join(''); }
+  /* «Уже смотрели» (VER 70): закупка из «Подборки» есть в расчётах, в архиве расчётов или в «Истории» — сверяем по номеру.
+   * → { st — решение словами, at — когда открывали / добавили, k: 'db' | 'arch' | 'hist', unop — расчёт есть, но его не открывали } или null */
+  function pkNumKey(x) { x = String(x || '').trim(); var n = x.replace(/\D/g, ''); return n.length >= 8 ? n : x.toLowerCase(); }
+  function pkSeen(r) {
+    var key = pkNumKey(r.id), by = function (o) { o = o || {}; if (o[r.id]) return o[r.id]; var k = Object.keys(o).filter(function (x) { return pkNumKey(x) === key; })[0]; return k ? o[k] : null; };
+    var d = by(S.db), a = d ? null : by(S.arch), h = S.hist.filter(function (e) { return pkNumKey(e.k) === key; })[0];
+    if (!d && !a && !h) return null;
+    return { k: d ? 'db' : a ? 'arch' : 'hist', st: d ? ST_K[d.status] || '' : a ? a.status || '' : '', at: h ? h.at : d ? d.added || '' : '', unop: !!(d && d.fresh && !h) };
+  }
+  function pkSeenHtml(r) {
+    var o = pkSeen(r); if (!o) return '';
+    var dt = dtRu(o.at).slice(0, 10);
+    return '<div class="pkseen"><span class="pill seen">✓ ' + (o.unop ? 'Уже в расчётах, ещё не открывали' : 'Уже смотрели' + (dt ? ' ' + dt : '')) + '</span><span class="mut sm">' +
+      esc(o.st ? 'решение: ' + o.st : 'решение не отмечено') + (o.k === 'db' ? '' : ' · расчёт удалён') + '</span></div>';
+  }
   function pkRow(r, i) {
-    return '<div class="mkc" data-pkt="' + esc(r.id) + '" role="button" tabindex="0" style="animation-delay:' + Math.min((i || 0) * 15, 300) + 'ms">' +
+    var seen = pkSeenHtml(r);
+    return '<div class="mkc' + (seen ? ' seen' : '') + '" data-pkt="' + esc(r.id) + '" role="button" tabindex="0" style="animation-delay:' + Math.min((i || 0) * 15, 300) + 'ms">' +
       '<div class="mkh"><div><b>' + esc(pkTitle(r)) + '</b><small>' + esc(mkShort(r.c || '')) + ' · ' + esc(pkLaw(r)) + (r.place ? ' · ' + esc(String(r.place).slice(0, 70)) : '') + '</small></div>' +
       (r.my ? '<span class="pill' + (r.my === 'Беру' ? ' ok' : r.my === 'Не интересно' ? ' gone' : '') + '">' + esc(r.my) + '</span>' : (r.found === new Date().toISOString().slice(0, 10) ? '<span class="pill nw"><i></i>Новая</span>' : '')) + '</div>' +
+      seen +
       '<div class="mkn"><span><small>НМЦК</small><b>' + (r.nmck ? rub(r.nmck) : '—') + '</b></span>' +
       '<span><small>Наши позиции</small><b class="pos">' + (r.items && r.items.length ? (r.noSum ? '≈ ' : '') + rub(num(r.ourSum) || 0) + ' <em>' + fnum(num(r.share) || 0, 0) + '%</em>' : 'состав не указан') + '</b></span>' +
       '<span><small>Подача до</small><b>' + esc(pkDl(r) || '—') + '</b></span></div>' +
@@ -4213,7 +4231,7 @@
       '</tbody></table></div>' + (r.nItems > its.length ? '<p class="mut sm">Показаны первые ' + its.length + ' из ' + r.nItems + ' позиций.</p>' : '') + '<p class="mut sm">Зелёным — наши позиции.</p>'
       : '<p class="mut sm">Состав на площадке не указан (часто у 223-ФЗ и коммерческих) — смотрите документы закупки.</p>';
     var s = sheet('<div class="hd"><div class="tx"><h2>' + esc(pkTitle(r)) + '</h2><div class="mut sm" style="margin-top:4px">' + esc(r.c || '') + ' · № ' + esc(r.id) + '</div></div><button class="ib" data-x>' + IC.x + '</button></div><div class="bd">' +
-      '<div class="pkf" style="margin-bottom:12px">' + pkLeft(r) + pkGrp(r) + '</div>' +
+      pkSeenHtml(r) + '<div class="pkf" style="margin-bottom:12px">' + pkLeft(r) + pkGrp(r) + '</div>' +
       '<div class="facts">' + facts.map(function (x) { return '<div class="fact"><small>' + esc(x[0]) + '</small><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' +
       '<div class="h3">Решение</div><div class="wmy">' + PKW.map(function (m) { return '<button data-pkmy2="' + esc(m[0]) + '" class="' + (r.my === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>' +
       '<textarea class="inp nt" data-pknote rows="2" placeholder="Заметка: почему берём или нет…" style="margin-top:8px;width:100%">' + esc(r.note || '') + '</textarea>' +
