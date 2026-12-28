@@ -4205,7 +4205,7 @@
     var seen = pkSeenHtml(r);
     return '<div class="mkc' + (seen ? ' seen' : '') + '" data-pkt="' + esc(r.id) + '" role="button" tabindex="0" style="animation-delay:' + Math.min((i || 0) * 15, 300) + 'ms">' +
       '<div class="mkh"><div><b>' + esc(pkTitle(r)) + '</b><small>' + esc(mkShort(r.c || '')) + ' · ' + esc(pkLaw(r)) + (r.place ? ' · ' + esc(String(r.place).slice(0, 70)) : '') + '</small></div>' +
-      (r.my ? '<span class="pill' + (r.my === 'Беру' ? ' ok' : r.my === 'Не интересно' ? ' gone' : '') + '">' + esc(r.my) + '</span>' : (r.found === new Date().toISOString().slice(0, 10) ? '<span class="pill nw"><i></i>Новая</span>' : '')) + '</div>' +
+      (r.my ? '<span class="pill' + (r.my === 'Беру' ? ' ok' : r.my === 'Не интересно' ? ' gone' : '') + '">' + esc(r.my) + '</span>' : (!seen && r.found === new Date().toISOString().slice(0, 10) ? '<span class="pill nw"><i></i>Новая</span>' : '')) + '</div>' +
       seen +
       '<div class="mkn"><span><small>НМЦК</small><b>' + (r.nmck ? rub(r.nmck) : '—') + '</b></span>' +
       '<span><small>Наши позиции</small><b class="pos">' + (r.items && r.items.length ? (r.noSum ? '≈ ' : '') + rub(num(r.ourSum) || 0) + ' <em>' + fnum(num(r.share) || 0, 0) + '%</em>' : 'состав не указан') + '</b></span>' +
