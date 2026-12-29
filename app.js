@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 74;
+  var VER = 75;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', who: 'fdc-who', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -672,9 +672,12 @@
     '#fdc .ldr .nm b{display:block;font-weight:600;line-height:1.3;overflow-wrap:anywhere}#fdc .ldr .nm small{display:block;color:var(--mut);font-size:12px;margin-top:2px;line-height:1.35}#fdc .ldwr{color:var(--warn)}#fdc .ldr .p0{color:var(--mut)}#fdc .ldr em{font-weight:650;color:var(--ok)}#fdc .ldr em.neg{color:var(--bad)}#fdc .ldr.off .nm b,#fdc .ldr.off .c{color:var(--mut)}#fdc .ldr.off em{color:var(--mut)}#fdc .ldck{display:grid;place-items:center;min-height:38px;cursor:pointer}#fdc .ldck input{width:19px;height:19px;accent-color:var(--olive);cursor:pointer}',
     '#fdc .ldsc{max-width:680px;font-size:15px;line-height:1.55}#fdc .ldsc h4{font-size:13px;font-weight:650;color:var(--mut);margin:18px 0 6px}#fdc .ldsc h4:first-child{margin-top:4px}#fdc .ldsc p{margin:0 0 8px}#fdc .ldsc ul{margin:0 0 8px;padding-left:20px}#fdc .ldsc li{margin:0 0 6px}#fdc .ldsc .btn{margin-top:10px}#fdc .ldhp p{margin:0 0 14px;line-height:1.55;max-width:640px}',
     '#fdc .ldmr{display:grid;gap:6px}#fdc .ldmr button{text-align:left;padding:12px 14px;border-radius:14px;background:var(--card)}#fdc .ldmr button:hover{background:var(--card2)}#fdc .ldmr b{display:block;font-weight:600;font-size:14px}#fdc .ldmr span{font-size:12.5px;color:var(--mut)}',
+    '#fdc .ldgt{display:flex;gap:10px;margin-bottom:10px}#fdc .ldgt .inp{flex:1;min-width:0;height:44px}#fdc .ldgf{margin:0 0 12px}#fdc .ldgr{display:grid;grid-template-columns:30px minmax(160px,1fr) 104px 84px 84px 112px;gap:12px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line);font-size:13.5px}#fdc .ldgh{font-size:12px;color:var(--mut);padding:4px 0}#fdc .ldgh span:nth-child(n+3){text-align:right}#fdc .ldgr .i,#fdc .ldgr .p0{color:var(--mut)}#fdc .ldgr .c{text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}#fdc .ldgr .c u{display:none;text-decoration:none}#fdc .ldgr .nm{min-width:0;overflow-wrap:anywhere}#fdc .ldgr .nm b{font-weight:600;line-height:1.35}#fdc .nq .ldgr{grid-template-columns:30px minmax(160px,1fr) 104px 84px 84px}#fdc .nq .ldgr>:last-child{display:none}',
+    '#fdc .ldgo{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:7px;font-size:11.5px;font-weight:600;background:var(--okb);color:var(--ok)}#fdc .ldgr details{margin-top:4px;font-size:12.5px;color:var(--mut)}#fdc .ldgr summary,#fdc .ldbid summary{cursor:pointer}#fdc .ldgr details div{margin-top:6px;line-height:1.5;white-space:pre-line}#fdc .ldgs{display:flex;justify-content:space-between;gap:12px;padding:14px 0;font-size:14px}#fdc .ldbid{margin-top:26px}#fdc .ldbid summary{font-weight:600;padding:10px 0}#fdc .ldln{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}#fdc .ldln .btn{text-decoration:none}',
     '@media(max-width:900px){#fdc .ldl{grid-template-columns:minmax(0,1fr)}}',
     '@media(max-width:760px){#fdc .ldctl{display:grid;grid-template-columns:1fr 1fr}#fdc .ldctl .mkseg{grid-column:1/-1;overflow-x:auto;scrollbar-width:none}#fdc .ldctl .mkseg button{flex:1 0 auto;padding:0 10px;height:38px}#fdc .ldctl .mksort{display:block;width:auto;min-width:0}#fdc .ldctl .mksort small{display:block;margin-bottom:4px}#fdc .ldctl .mksort select{width:100%;height:44px}#fdc .ldc{padding:16px}#fdc .ldm{grid-template-columns:1fr 1fr}#fdc .lda .btn{flex:1 1 auto;justify-content:center;height:46px}#fdc .ldst{width:100%;height:46px;margin:0}' +
-      '#fdc .ldtel{min-height:44px}#fdc .ldsum{grid-template-columns:1fr 1fr}#fdc .ldsum b{font-size:15.5px}#fdc .ldtabs{display:flex}#fdc .ldtabs button{flex:1;padding:0 4px;height:42px;font-size:13.5px}#fdc .ldset{flex-direction:column;align-items:stretch;gap:10px}#fdc .ldrh{display:none}#fdc .ldr{grid-template-columns:28px repeat(4,minmax(0,1fr));gap:8px;padding:14px 0}#fdc .ldr .nm{grid-column:2/-1}#fdc .ldr .c{text-align:left;grid-row:2}#fdc .ldr .c u{display:block;font-size:11.5px;color:var(--mut);margin-bottom:3px}#fdc .ldr .p0{display:none}#fdc .ldr .p1{grid-column:2;align-self:center}#fdc .ldr .ldbu{grid-column:3/4}#fdc .ldr .ldmi{grid-column:4/6}#fdc .ldr .sv,#fdc .ldr .pr{grid-row:3}#fdc .ldr .sv{grid-column:2/4}#fdc .ldr .pr{grid-column:4/6}#fdc .ldr .inp{text-align:left;height:44px;font-size:16px}}'
+      '#fdc .ldtel{min-height:44px}#fdc .ldsum{grid-template-columns:1fr 1fr}#fdc .ldsum b{font-size:15.5px}#fdc .ldtabs{display:flex}#fdc .ldtabs button{flex:1;padding:0 4px;height:42px;font-size:13.5px}#fdc .ldset{flex-direction:column;align-items:stretch;gap:10px}#fdc .ldrh{display:none}#fdc .ldr{grid-template-columns:28px repeat(4,minmax(0,1fr));gap:8px;padding:14px 0}#fdc .ldr .nm{grid-column:2/-1}#fdc .ldr .c{text-align:left;grid-row:2}#fdc .ldr .c u{display:block;font-size:11.5px;color:var(--mut);margin-bottom:3px}#fdc .ldr .p0{display:none}#fdc .ldr .p1{grid-column:2;align-self:center}#fdc .ldr .ldbu{grid-column:3/4}#fdc .ldr .ldmi{grid-column:4/6}#fdc .ldr .sv,#fdc .ldr .pr{grid-row:3}#fdc .ldr .sv{grid-column:2/4}#fdc .ldr .pr{grid-column:4/6}#fdc .ldr .inp{text-align:left;height:44px;font-size:16px}' +
+      '#fdc .ldgt{flex-direction:column}#fdc .ldgt .inp{flex:none;font-size:16px}#fdc .ldgf{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#fdc .ldgf button{flex:none}#fdc .ldgh{display:none}#fdc .ldgr,#fdc .nq .ldgr{grid-template-columns:24px repeat(2,minmax(0,1fr));gap:8px 10px}#fdc .ldgr .nm{grid-column:2/-1}#fdc .ldgr .c{text-align:left}#fdc .ldgr .c u{display:block;font-size:11.5px;color:var(--mut);margin-bottom:1px}#fdc .ldgr .q,#fdc .ldgr .p0+.c{grid-column:2}#fdc .ldgr .p0,#fdc .ldgr .s{grid-column:3}#fdc .ldgr summary{padding:6px 0}#fdc .ldln .btn{flex:1 1 auto;justify-content:center;height:46px}}'
 ].join('\n');
 
   var IC = {
@@ -2232,7 +2235,7 @@
     var n = Math.max(num(t.nItems) || 0, all.length);
     return {
       id: t.id, title: t.title || '', cus: t.cus || '', winner: t.win || '', inn: String(t.inn || ''), nmck: nm, k: k, unit: unit, how: wMethod({ title: '', sum: { facts: [{ k: 'Способ', v: t.how || '' }] } }) || '', law: t.law || '',
-      end: ldDate(t.term), date: dIso(t.cdate || t.res || t.pub), share: unit ? our.length / n * 100 : our.reduce(function (a, x) { return a + amt(x); }, 0) / (all.reduce(function (a, x) { return a + amt(x); }, 0) || 1) * 100, n: n, addr: t.place ? [t.place] : [], pay: '', smp: false,
+      end: ldDate(t.term), date: dIso(t.cdate || t.res || t.pub), share: unit ? our.length / n * 100 : our.reduce(function (a, x) { return a + amt(x); }, 0) / (all.reduce(function (a, x) { return a + amt(x); }, 0) || 1) * 100, n: n, addr: ldPlaces(t.place), clip: String(t.place || '').length >= 250, pay: '', smp: false,
       eis: /^\d+$/.test(t.id) ? 'https://zakupki.gov.ru/epz/order/extendedsearch/results.html?searchString=' + encodeURIComponent(t.id) : '', kontur: 'https://zakupki.kontur.ru/' + encodeURIComponent(t.id),
       cats: ldCats(all.filter(function (x) { return !isO(x); }).map(function (x) { return [x[0], amt(x)]; })),
       items: our.map(function (x) { var q = num(x[1]), p = num(x[3]); if (!(p > 0)) p = q ? num(x[4]) / q : num(x[4]); return { n: x[0], g: x[5], u: ldFixU(x[2]), p0: p, q: unit ? null : q || 0, m: unit ? nm / n : 0, buy0: null }; })
@@ -2478,7 +2481,7 @@
       '<div class="wmy" style="margin-top:12px">' + LDS.map(function (m) { return '<button data-ldmy="' + esc(m[0]) + '" class="' + (ldMy(x) === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>' +
       '<textarea class="inp nt ldnt" data-ldnote rows="1" placeholder="С кем говорили, что ответили, когда перезвонить">' + esc(ldNote(x)) + '</textarea>' +
       '<div class="ldsum" data-ldsum></div>' +
-      '<div class="mkseg ldtabs">' + [['p', 'Цены'], ['s', 'Разговор'], ['l', 'Письмо'], ['i', 'Контракт']].map(function (m) { return '<button data-ldtab="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div><div data-ldpane></div></div>' +
+      '<div class="mkseg ldtabs">' + [['p', 'Цены'], ['g', 'Товары'], ['i', 'Контракт'], ['s', 'Разговор'], ['l', 'Письмо']].map(function (m) { return '<button data-ldtab="' + m[0] + '">' + m[1] + '</button>'; }).join('') + '</div><div data-ldpane></div></div>' +
       '<div class="ft"><button class="btn gh" data-x>Закрыть</button><span style="flex:1"></span><button class="btn pri" data-ldcopy>' + IC.cp + 'Скопировать письмо</button></div>', function () { if (S.page === 'win') wView(true, true); });
     $('.sh', s.el).classList.add('wide');
     var cur = tab || 'p', letter = null, pane = $('[data-ldpane]', s.el), cfg = ldCfg();
@@ -2512,8 +2515,10 @@
       sum();
       if (cur === 'p') prices();
       else if (cur === 's') pane.innerHTML = ldScript(x, ldCalc(x));
-      else if (cur === 'i') pane.innerHTML = ldInfo(x, more);
-      else {
+      else if (cur === 'i' || cur === 'g') {
+        var tab0 = cur; pane.innerHTML = '<div class="empty"><span class="ld"></span> Открываю контракт…</div>';
+        ldFull(x).then(function (F) { if (cur !== tab0 || !document.body.contains(pane)) return; if (tab0 === 'g') ldGoods(x, F, pane); else { ldInfoFull(x, F, more, pane, s.el); bind(); } });
+      } else {
         if (letter === null) letter = ldLetter(x, ldCalc(x), cfg);
         pane.innerHTML = '<div class="kpg"><label><small>Цена фиксирована, дней</small><input class="inp" data-lk="fix" inputmode="numeric" value="' + cfg.fix + '"></label><label><small>Отсрочка, не позже, дней</small><input class="inp" data-lk="pay2" inputmode="numeric" value="' + cfg.pay2 + '"></label></div>' +
           '<small class="mut">Письмо</small><textarea class="inp" data-letter style="min-height:340px">' + esc(letter) + '</textarea><small class="mut" style="display:block;margin-top:12px">Подпись (запомнится)</small><textarea class="inp" data-lk="sign" style="min-height:100px">' + esc(cfg.sign) + '</textarea>' +
@@ -2522,6 +2527,9 @@
         $$('[data-lk]', pane).forEach(function (i) { i.oninput = function () { var k = i.getAttribute('data-lk'); if (k === 'sign') cfg.sign = i.value; else { var v = num(i.value); if (!(v > 0)) return; cfg[k] = Math.round(v); } ldCfgSave(cfg); letter = ldLetter(x, ldCalc(x), cfg); L.value = letter; }; });
         var mb = $('[data-ldmail]', pane); if (mb) mb.onclick = function () { var t = letter.split('\n'), sub = t[0].replace(/^Тема:\s*/, ''), body = t.slice(2).join('\n'); copyText(body, 'Текст скопирован — если почта обрежет письмо, вставьте его целиком'); location.href = 'mailto:' + encodeURIComponent(mail[0]) + '?subject=' + encodeURIComponent(sub) + '&body=' + encodeURIComponent(body.slice(0, 1800)); };
       }
+      bind();
+    };
+    var bind = function () {
       $$('[data-ldgo]', pane).forEach(function (b) { b.onclick = function () { var y = S.ld.by[b.getAttribute('data-ldgo')]; if (y) { s.close(); setTimeout(function () { ldOpen(y); }, 230); } }; });
       $$('[data-ldcalc]', pane).forEach(function (b) { b.onclick = function () { s.close(); go(x.id); }; });
       var cs = $('[data-ldscopy]', pane); if (cs) cs.onclick = function () { copyText($('[data-ldstext]', pane).innerText, 'Текст разговора скопирован'); };
@@ -2593,13 +2601,92 @@
     L.push(''); L.push('Удобно созвониться и обсудить? Пришлю договор и начнём с одной пробной заявки.'); L.push(''); L.push(cfg.sign || '');
     return L.join('\n');
   }
-  function ldInfo(x, more) {
-    var f = [['Заказчик', x.cus], ['Что закупали', x.title], ['Способ', x.how], ['Начальная цена', x.nmck ? rub(x.nmck) : ''], ['Снижение победителя', x.k === null ? 'неизвестно' : fnum((1 - x.k) * 100, 1) + '%'], ['Срок контракта', ldLeftTxt(x)], ['Заказчик платит', ldPayTxt(x)], ['Наши позиции', x.items.length + ' из ' + x.n + ' · ' + fnum(x.share, 1) + '% контракта'], ['Остальное в контракте', x.cats.map(function (c) { return c.n + ' ' + ldPp(c.p); }).join(', ')]].filter(function (y) { return y[1]; });
-    var a = x.addr.slice(0, 12);
-    return '<div class="facts">' + f.map(function (y) { return '<div class="fact"><small>' + esc(y[0]) + '</small><span>' + esc(y[1]) + '</span></div>'; }).join('') + '</div>' +
-      (a.length ? '<div class="h3">Куда возить</div><div class="pts">' + a.map(function (v, j) { return '<div class="pt"><span class="no">' + (j + 1) + '</span><b>' + esc(v) + '</b><a href="' + esc(yMap({ address: v })) + '" target="_blank" rel="noopener">Яндекс Карты ↗</a></div>'; }).join('') + '</div>' : '') +
+  /* ── весь контракт (VER 75): полный список товаров, адреса, условия. Источник — наш расчёт (на сайте или в архиве),
+   * для контрактов из «Рынка» — позиции Контура, иначе то, что лежит в листе «Победители». */
+  var LD_BID = /подач|подать|заявки до|заявок до|заявки\b.*\d|обеспечение (заявк|участ)|обеспечения|итог|рассмотр|оценк|оценива|критери|образц|допуск|опыт|торги|торгов|аукцион|вопрос|разъясн|участ|площадк|доп\. ?треб|дополнительн\S* треб|доля наш|выбира|нмц|максим|начальн|решени|прочит|прочт|файл|документы (закуп|проч)|снижени|демпинг|сумма цен|как заполн|сверк/i;
+  function ldBid(t) { return LD_BID.test(String(t || '')); }
+  function ldPlaces(s) {
+    var clip = String(s || '').length >= 250; /* Контур отдаёт первые 250 знаков — последний адрес бывает обрезан */
+    s = String(s || '').replace(/\s*Начальная цена[\s\S]*$/i, '').replace(/Адрес поставки из документов[\s\S]*$/i, function (m, i) { return i > 25 && /\d/.test(s.slice(0, i)) ? '' : m; }).replace(/Субъект РФ [^,]*федеральный округ,\s*|Адрес поставки из документов|В соответствии с (условиями )?(Технического задания и )?(проект\S* договора)( и [^,.]*)?/gi, ' ').replace(/([а-яё])\s+Адрес\s+(?=[А-ЯЁ\d])/g, '$1, ').replace(/Центральный Федеральный Округ/gi, ' ').replace(/\s+/g, ' ').replace(/(,\s*){2,}/g, ', ').trim();
+    var seen = {}, l = s.split(/\s+(?=обл\. [А-ЯЁ]|г\. Москва, )/).map(function (v) { return v.replace(/^[\s,;]+|[\s,;]+$/g, ''); }).filter(function (v) { var k = norm(v); if (v.length < 6 || seen[k] || /^\d+\.\d+\./.test(v)) return false; seen[k] = 1; return true; });
+    if (clip && l.length > 1) l.pop();
+    var full = l.filter(function (v) { return /\d/.test(v.replace(/\d{6}|приложени\S*\s*№?\s*\d+/gi, '')); });
+    return full.length ? full : l.filter(function (v) { return !/в соответствии/i.test(v); });
+  }
+  function ldFull(x) {
+    S.ldFl = S.ldFl || {}; if (S.ldFl[x.id] && !S.db[x.id]) return S.ldFl[x.id];
+    var from = function (d) {
+      /* одно и то же дробное количество у многих товаров — прикидка из расчёта, заказчик его не указывал */
+      var qn = {}; (d.items || []).forEach(function (i) { var q = num(i.quantity); if (q > 0 && q % 1) qn[q] = (qn[q] || 0) + 1; });
+      var I = d.info || {};
+      return { src: 'calc', info: I, title: d.title || x.title, pts: (I.points || []).filter(function (p) { return p && (p.address || p.lat); }), items: (d.items || []).map(function (i) { var q = num(i.quantity); return { n: i.name, u: ldFixU(i.unit), q: i.qe || qn[q] >= 2 ? null : q, p: num(i.unit_price), spec: i.spec || i.note || '' }; }) };
+    };
+    var T = (S.mk && S.mk.t && S.mk.t[x.id]) || null, pts = function (l) { return l.map(function (a) { return { address: a }; }); };
+    var rest = function () {
+      if (T && (T.items || []).length) return { src: 'mk', info: { facts: [{ k: 'Опубликована', v: T.pub }, { k: 'Итоги', v: T.res }, { k: 'Контракт подписан', v: T.cdate }, { k: 'Закон', v: T.law ? T.law + '-ФЗ' : '' }].filter(function (f) { return f.v; }) }, title: x.title, pts: pts(x.addr), items: T.items.map(function (i) { var q = num(i[1]), p = num(i[3]); return { n: i[0], u: ldFixU(i[2]), q: q > 0 ? q : null, p: p > 0 ? p : q > 0 && num(i[4]) ? num(i[4]) / q : num(i[4]), s: q > 0 ? num(i[4]) : null, spec: '' }; }) };
+      var s = (x.w && x.w.sum) || {};
+      return { src: 'part', info: { facts: s.facts || [] }, title: x.title, pts: pts(x.addr), items: (s.items || []).map(function (i) { return { n: i.name, u: ldFixU(i.unit), q: num(i.qty), p: num(i.price), spec: i.spec || '' }; }).concat((s.other || []).map(function (i) { return { n: i.name, u: '', q: null, p: null, s: num(i.sum), spec: '' }; })) };
+    };
+    if (S.db[x.id] && (S.db[x.id].items || []).length) return Promise.resolve(from(S.db[x.id]));
+    if (!x.w && !(S.arch && S.arch[x.id])) return (S.ldFl[x.id] = Promise.resolve(rest()));
+    return (S.ldFl[x.id] = api('aget', { id: x.id }).then(function (r) { var raw = JSON.parse(r.data), d = raw.cut !== undefined && Array.isArray(raw.items) ? raw : normalize(raw); if (!d.items.length) throw new Error('пусто'); return from(d); }).catch(function () { delete S.ldFl[x.id]; return rest(); }));
+  }
+  function ldGoods(x, F, pane) {
+    var k = x.k, ex = {}; x.items.forEach(function (i) { if (i.exact) ex[i.n] = i.exact; });
+    var L = F.items.map(function (i, j) {
+      var p1 = ex[i.n] || (i.p && k !== null ? i.p * k : null), s0 = i.s || (i.q && i.p ? i.q * i.p : null);
+      return { i: j + 1, n: String(i.n || ''), u: i.u, q: i.q, p: i.p, p1: p1, s: s0 === null ? null : ex[i.n] && i.q ? ex[i.n] * i.q : k !== null ? s0 * k : s0, spec: String(i.spec || '').trim(), our: !!ourGrp(i.n) && ldOur(i.n), cat: mkCat(i.n) };
+    });
+    var noQ = !L.some(function (r) { return r.q; }), our = L.filter(function (r) { return r.our; }).length, cm = {}, f = 'all', q = '';
+    L.forEach(function (r) { if (!r.our) { var c = cm[r.cat] = cm[r.cat] || { n: 0, s: 0 }; c.n++; c.s += r.s || 0; } });
+    var cats = Object.keys(cm).sort(function (a, b) { return cm[b].s - cm[a].s || cm[b].n - cm[a].n; });
+    var tabs = [['all', 'Все', L.length]].concat(our ? [['our', 'Наши', our]] : []).concat(cats.length > 1 || our ? cats.map(function (c) { return [c, (MKC[c] || { n: 'Прочее' }).n, cm[c].n]; }) : []);
+    pane.innerHTML = (F.src === 'part' ? '<div class="note"><span>Полного списка этой закупки на сайте нет: показаны наши позиции и самые крупные из остальных. Весь список — по ссылке на ЕИС во вкладке «Контракт».</span></div>' : '') +
+      (k === null ? '<div class="note"><span>Снижение победителя неизвестно, поэтому показаны только начальные цены заказчика.</span></div>' : '') +
+      (noQ ? '<div class="note info"><span>Заказчик не указал количество: контракт заключают по ценам за единицу.</span></div>' : '') +
+      '<div class="ldgt"><input class="inp" data-gq type="search" placeholder="Найти товар" aria-label="Найти товар"><button class="btn sec" data-gc>' + IC.cp + 'Скопировать список</button></div>' +
+      '<div class="wmy ldgf">' + tabs.map(function (t) { return '<button data-gf="' + t[0] + '" class="' + (t[0] === f ? 'on' : '') + '">' + esc(t[1]) + ' ' + t[2] + '</button>'; }).join('') + '</div><div data-gl></div>';
+    var vis = function () { var w = norm(q).split(' ').filter(Boolean); return L.filter(function (r) { return (f === 'all' || (f === 'our' ? r.our : !r.our && r.cat === f)) && w.every(function (z) { return norm(r.n).indexOf(z) >= 0; }); }); };
+    var draw = function () {
+      var l = vis(), sum = l.reduce(function (a, r) { return a + (r.s || 0); }, 0);
+      $('[data-gl]', pane).innerHTML = !l.length ? '<div class="empty">Ничего не нашлось</div>' : '<div class="ldg2' + (noQ ? ' nq' : '') + '"><div class="ldgr ldgh"><span>№</span><span>Товар</span><span>Количество</span><span>Начальная</span><span>У них</span><span>Сумма</span></div>' + l.map(function (r) {
+        return '<div class="ldgr' + (r.our ? ' our' : '') + '"><span class="i">' + r.i + '</span><div class="nm"><b>' + esc(r.n) + '</b>' + (r.our ? '<i class="ldgo">наше</i>' : '') + (r.spec ? '<details><summary>Требования заказчика</summary><div>' + esc(r.spec) + '</div></details>' : '') + '</div>' +
+          '<span class="c q"><u>Количество</u>' + (r.q ? qty(r.q) + ' ' + esc(r.u || '') : r.u ? 'за ' + esc(r.u) : '—') + '</span><span class="c p0"><u>Начальная</u>' + (r.p ? fnum(r.p, 2) : '—') + '</span><span class="c"><u>У них</u><b>' + (r.p1 ? fnum(r.p1, 2) : '—') + '</b></span><span class="c s"><u>Сумма</u>' + (r.s ? rub(r.s) : '—') + '</span></div>';
+      }).join('') + '</div>' + (sum ? '<div class="ldgs"><span>' + l.length + ' ' + plural(l.length, 'позиция', 'позиции', 'позиций') + '</span><b>' + rub(sum) + '</b></div>' : '');
+    };
+    $('[data-gq]', pane).oninput = function () { q = this.value; draw(); };
+    $$('[data-gf]', pane).forEach(function (b) { b.onclick = function () { f = b.getAttribute('data-gf'); $$('[data-gf]', pane).forEach(function (z) { z.classList.toggle('on', z === b); }); draw(); }; });
+    $('[data-gc]', pane).onclick = function () {
+      var v = function (n) { return n ? fnum(n, 2).replace(/\s/g, '') : ''; };
+      copyText(['№\tТовар\tКоличество\tЕд.\tНачальная цена\tЦена у них\tСумма'].concat(vis().map(function (r) { return [r.i, r.n.replace(/\s+/g, ' '), r.q ? String(r.q).replace('.', ',') : '', r.u || '', v(r.p), v(r.p1), v(r.s)].join('\t'); })).join('\n'), 'Список скопирован — вставьте в таблицу');
+    };
+    draw();
+  }
+  function ldInfoFull(x, F, more, pane, root) {
+    var I = F.info || {}, pts = F.pts, facts = (I.facts || []).filter(function (f) { return f && f.k && f.v; }), fact = function (k, v) { return '<div class="fact"><small>' + esc(k) + '</small><span>' + esc(v) + '</span></div>'; };
+    var has = function (re) { return facts.some(function (f) { return re.test(f.k); }); };
+    var won = x.nmck && x.k !== null && !x.unit ? rub(x.nmck * x.k) : '';
+    var base = [['Заказчик', x.cus], ['Что закупали', F.title], ['Номер закупки', x.id], ['Способ', x.how], ['Начальная цена', x.nmck ? rub(x.nmck) : ''], ['Снижение победителя', x.k === null ? 'неизвестно' : fnum((1 - x.k) * 100, 1) + '%'], ['Цена победителя', won ? '≈ ' + won : ''], ['Срок контракта', I.term || ldLeftTxt(x)], ['Заказчик платит', has(/^оплата|приёмка и оплата/i) ? '' : ldPayTxt(x)], ['Наши позиции', x.items.length + ' из ' + F.items.length + ' · ' + fnum(x.share, 1) + '% контракта'], ['Остальное в контракте', x.cats.map(function (c) { return c.n + ' ' + ldPp(c.p * (1 - Math.min(100, x.share) / 100)); }).join(', ')]].filter(function (y) { return y[1]; });
+    var dup = /^(заказчик|способ|нмцк|нмцд|срок контракта|адрес|адреса|место поставки)$/i, mk = F.src === 'mk';
+    var good = facts.filter(function (f) { return !dup.test(f.k) && (mk || !ldBid(f.k)); }), bid = facts.filter(function (f) { return !dup.test(f.k) && !mk && ldBid(f.k); });
+    var secs = (I.sections || []).filter(function (s) { return s && s.items && s.items.length; }), sec = function (s) { return '<div class="sec"><div class="h3">' + esc(s.title) + '</div><ul>' + s.items.map(function (v) { return '<li>' + esc(v) + '</li>'; }).join('') + '</ul></div>'; };
+    var isB = function (s) { return ldBid(s.title) || /заявк/i.test(s.title); }, con = /контакт/i;
+    var flags = (I.flags || []).filter(function (f) { return f && f.title; }), fb = function (f) { return ldBid(f.title) || /заявк|обеспечен/i.test(f.title); }, flag = function (f) { return '<div class="flag ' + esc(f.level || 'yellow') + '"><i></i><b>' + esc(f.title) + '</b>' + (f.why ? '<div>' + esc(f.why) + '</div>' : '') + '</div>'; };
+    var fl = flags.filter(function (f) { return !fb(f); }), flb = flags.filter(fb), sb = secs.filter(isB);
+    pane.innerHTML = (F.src === 'calc' ? '' : '<div class="note info"><span>' + (mk ? 'Эту закупку мы не разбирали. Здесь данные с площадки, а условия поставки и контакты — в документах по ссылке внизу.' : 'Полный разбор этой закупки не открылся, показано то, что сохранено в списке. Остальное — в документах по ссылке внизу.') + '</span></div>') +
+      (I.summary ? '<div class="sum" style="font-size:16px;margin:4px 0 16px">' + esc(I.summary) + '</div>' : '') +
+      '<div class="facts">' + base.map(function (y) { return fact(y[0], y[1]); }).join('') + '</div>' +
+      (pts.length ? '<div class="h3">Куда возить · ' + pts.length + ' ' + plural(pts.length, 'адрес', 'адреса', 'адресов') + '</div><div class="map" data-map><div class="ms"><span><span class="ld"></span> Загружаю карту…</span></div></div><div class="pts">' + pts.map(function (p, j) { return '<div class="pt" data-pt="' + j + '" role="button" tabindex="0"><span class="no">' + (j + 1) + '</span><b>' + esc(p.name || p.address || 'Адрес ' + (j + 1)) + '</b>' + (p.name || p.note ? '<small>' + esc([p.name ? p.address : '', p.note].filter(Boolean).join(' · ')) + '</small>' : '') + '<a href="' + esc(yMap({ address: p.address, lat: p.lat, lng: p.lng })) + '" target="_blank" rel="noopener">Яндекс Карты ↗</a></div>'; }).join('') + '</div>' +
+        (mk && x.clip ? '<p class="mut sm" style="margin:10px 0 0">Адресов может быть больше: площадка отдала список не целиком. Полный — в документах.</p>' : '') + '<p style="margin:10px 0 0"><button class="lnk sm" data-ldadr>Скопировать адреса</button></p>' : '') +
+      secs.filter(function (s) { return con.test(s.title) && !isB(s); }).map(sec).join('') +
+      (good.length ? '<div class="h3">Условия</div><div class="facts">' + good.map(function (f) { return fact(f.k, f.v); }).join('') + '</div>' : '') +
+      secs.filter(function (s) { return !con.test(s.title) && !isB(s); }).map(sec).join('') +
+      (fl.length ? '<div class="h3">На что обратить внимание</div>' + fl.map(flag).join('') : '') +
+      (bid.length || flb.length || sb.length ? '<details class="ldbid"><summary>Как проходили торги</summary>' + (bid.length ? '<div class="facts">' + bid.map(function (f) { return fact(f.k, f.v); }).join('') + '</div>' : '') + (flb.length ? '<div style="margin-top:10px">' + flb.map(flag).join('') + '</div>' : '') + sb.map(sec).join('') + '</details>' : '') +
       (more.length ? '<div class="h3">Другие контракты этой компании · ' + more.length + '</div><div class="ldmr">' + more.map(function (y) { var c = ldCalc(y); return '<button data-ldgo="' + esc(y.id) + '"><b>' + esc(mkShort(y.cus)) + '</b><span>' + rub(c.val) + ' наших' + (c.gap > 0 ? ' · зазор ' + ldPp(c.pct) : '') + ' · ' + esc(ldLeftTxt(y)) + '</span></button>'; }).join('') + '</div>' : '') +
-      '<p class="sm" style="margin-top:14px">' + [x.eis ? '<a class="lnk" href="' + esc(x.eis) + '" target="_blank" rel="noopener">ЕИС, № ' + esc(x.id) + ' ↗</a>' : '', x.kontur ? '<a class="lnk" href="' + esc(x.kontur) + '" target="_blank" rel="noopener">Контур ↗</a>' : '', S.db[x.id] ? '<button class="lnk" data-ldcalc>Наш расчёт</button>' : ''].filter(Boolean).join(' · ') + '</p>';
+      '<div class="ldln">' + [x.eis ? '<a class="btn sec" href="' + esc(x.eis) + '" target="_blank" rel="noopener">Документы в ЕИС ↗</a>' : '', x.kontur ? '<a class="btn sec" href="' + esc(x.kontur) + '" target="_blank" rel="noopener">Контур ↗</a>' : '', S.db[x.id] ? '<button class="btn sec" data-ldcalc>Наш расчёт</button>' : ''].join('') + '</div>';
+    var ab = $('[data-ldadr]', pane); if (ab) ab.onclick = function () { copyText(pts.map(function (p, j) { return (j + 1) + '. ' + [p.name, p.address, p.note].filter(Boolean).join(' — '); }).join('\n'), 'Адреса скопированы'); };
+    if (pts.length) drawMap(S.db[x.id] || null, pts, $('[data-map]', pane), root);
   }
   /* дата из условий закупки: торги (аукцион), итоги, способ */
   function wFact(r, re) { var f = ((r.sum || {}).facts || []).filter(function (x) { return re.test(x.k); })[0]; return f ? String(f.v) : ''; }
@@ -3874,7 +3961,7 @@
           bt.onclick = function (e) { if (e.target.closest('a')) return; var j = Number(bt.getAttribute('data-pt')), k = mk[j]; if (!k) return; m.flyTo(k.getLatLng(), 16, { duration: RM ? 0 : .6 }); k.openPopup(); box.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); };
         });
         /* найденные координаты запоминаем в расчёте — на других устройствах карта откроется сразу */
-        if (pts.some(function (p, j) { return !had[j] && num(p.lat) !== null; })) touch(d);
+        if (pts.some(function (p, j) { return !had[j] && num(p.lat) !== null; }) && d) touch(d);
       });
     }).catch(function () { fail('Карта не загрузилась — проверьте интернет. Адреса можно открыть в Яндекс Картах.'); });
   }
