@@ -5,8 +5,8 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 71;
-  var LS = { api: 'fdc-api', pass: 'fdc-pass', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
+  var VER = 72;
+  var LS = { api: 'fdc-api', pass: 'fdc-pass', who: 'fdc-who', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
     cur: null, filter: 'all', q: '', timers: {}, root: null, booted: false, tz: {}
@@ -820,8 +820,11 @@
 
   /* ───────── связь со скриптом таблицы ───────── */
   function connected() { return !!(S.api && S.pass); }
+  /* профили входа (29.12.2026): у каждого свой пароль в листе «Настройки»; 'ai' — вход для ИИ, права те же */
+  var WHO = [['', 'Основной'], ['ai', 'ИИ Агент']];
+  function whoName() { return S.who === 'ai' ? 'ИИ Агент' : 'Основной'; }
   function api(a, data) {
-    var body = { a: a, pass: S.pass }, sig = data && data._sig; for (var k in (data || {})) if (k !== '_sig') body[k] = data[k];
+    var body = { a: a, pass: S.pass, who: S.who || '' }, sig = data && data._sig; for (var k in (data || {})) if (k !== '_sig') body[k] = data[k];
     return fetch(S.api, { method: 'POST', body: JSON.stringify(body), redirect: 'follow', signal: sig || undefined })
       .then(function (r) { return r.json(); })
       .then(function (j) {
@@ -1896,8 +1899,9 @@
   function histAdd(d) {
     var c = calc(d), now = nowIso(), last = S.hist[0];
     var e = { k: d.number, t: d.title || 'Закупка ' + d.number, c: d.customer || '', n: d.nmck, at: now, p: c.full && !c.unv ? Math.round(c.profit) : null, m: c.full && !c.unv ? Math.round(c.margin * 1000) / 10 : null, x: d.cut, dv: device(), kn: c.known, all: d.items.length };
+    if (S.who === 'ai') e.w = 'ai';
     /* тот же расчёт в течение 10 минут — обновляем запись, а не плодим новые */
-    if (last && last.k === e.k && Date.now() - Date.parse(last.at) < 10 * 60e3) S.hist[0] = e; else S.hist.unshift(e);
+    if (last && last.k === e.k && (last.w || '') === (e.w || '') && Date.now() - Date.parse(last.at) < 10 * 60e3) S.hist[0] = e; else S.hist.unshift(e);
     S.hist = S.hist.slice(0, 400);
     histSave(); navSync();
   }
@@ -1958,7 +1962,7 @@
           var val = e.p !== null && e.p !== undefined ? '<span class="' + (e.p < 0 ? 'neg' : 'pos') + '">' + rub(e.p) + '</span><small>маржа ' + fnum(e.m, 1) + '% · −' + fnum(e.x, 1) + '%</small>'
             : '<span class="mut">' + rub(e.n) + '</span><small>цены ' + (e.kn || 0) + ' из ' + (e.all || 0) + '</small>';
           return '<' + (ok || ar ? 'button' : 'div') + ' class="hr' + (ok ? '' : ' gone') + (ar ? ' arch' : '') + '"' + (ok ? ' data-hopen="' + esc(e.k) + '"' : ar ? ' data-hrest="' + esc(e.k) + '" title="Вернуть расчёт из архива на Google Диске"' : '') + ' style="animation-delay:' + (quiet ? 0 : Math.min(j++ * 25, 350)) + 'ms"><span class="tm">' + tm + '</span>' +
-            '<span class="tt">' + esc(e.t) + '</span><span class="ts">' + esc((e.c ? e.c + ' · ' : '') + e.dv + (ok ? '' : ar ? ' · удалён · нажмите, чтобы вернуть из архива' : ' · расчёт удалён')) + '</span><span class="hv">' + val + '</span></' + (ok || ar ? 'button' : 'div') + '>';
+            '<span class="tt">' + esc(e.t) + '</span><span class="ts">' + esc((e.c ? e.c + ' · ' : '') + (e.w === 'ai' ? 'ИИ Агент · ' : '') + e.dv + (ok ? '' : ar ? ' · удалён · нажмите, чтобы вернуть из архива' : ' · расчёт удалён')) + '</span><span class="hv">' + val + '</span></' + (ok || ar ? 'button' : 'div') + '>';
         }).join('') + '</div>';
       }).join('') +
       (S.hist.length ? '<div style="margin-top:28px;text-align:center"><button class="btn gh" data-hclr>Очистить историю</button></div>' : '') +
@@ -3591,6 +3595,7 @@
     if (S.filter !== 'all' && row && !lineVisible(it, calc(d).lines[i])) setTimeout(function () { lines(false); seg(); }, 450);
   }
   function pstDlg() {
+    var who = S.who || '';
     var fixed = /^https:\/\//.test(String(window.FDC_API || '').trim());
     var own = S.prices ? (S.prices.items || []).length : 0, ven = S.prices ? (S.prices.vend || []).length : 0;
     var info = S.pst === 'err' ? '<div class="errt" style="margin-top:0">' + esc(S.perr || 'Нет связи со скриптом') + '</div>' : S.pst === 'ok' ? '<div class="note info" style="margin-top:0">С сайта документов: ' + own + ' · у поставщиков: ' + ven + (S.prices && S.prices.at ? ' · обновлено ' + new Date(S.prices.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : '') + '</div>' +
@@ -3602,9 +3607,10 @@
       (bks.length ? '<div data-bkl>' + bks.map(function (k) { var b = S.book[k]; return '<div class="opt" style="grid-template-columns:minmax(0,1fr) auto auto;align-items:center"><div class="on1">' + esc(b.name) + '</div><div class="op">' + rubk(b.price) + '<small class="mut">за ' + esc(b.unit || 'ед.') + '</small></div><button class="ib" data-bkdel="' + esc(k) + '" title="Забыть эту цену">' + IC.x + '</button><div class="on2">запомнена ' + esc(dRu(b.date)) + '</div></div>'; }).join('') + '</div>'
         : '<div class="mut sm">Пока пусто. Впишите цену в строке товара — она запомнится и подставится в такие же позиции следующих закупок.</div>');
     var s = sheet('<div class="hd"><div class="tx"><h2>Закупочные цены</h2><div class="mut sm" style="margin-top:4px">Сначала — мои цены калькулятора (то, что вы вписывали руками). Если там нет — цены с сайта документов: склад, закупки, «Мой прайс», прайсы поставщиков.</div></div><button class="ib" data-x>' + IC.x + '</button></div>' +
-      '<div class="bd">' + info +
+      '<div class="bd">' + (connected() ? '<div class="mut sm" data-me style="margin-bottom:10px">Вы вошли как: <b>' + esc(whoName()) + '</b></div>' : '') + info +
       (connected() && S.pst === 'ok' ? '' :
         (fixed ? '' : '<label class="lab">Адрес скрипта таблицы «Контракты ФД»</label><input class="inp" data-api placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(S.api) + '">') +
+        '<label class="lab">Кто входит</label><div class="stc" data-who>' + WHO.map(function (w) { return '<button type="button" data-w="' + w[0] + '" class="' + (who === w[0] ? 'on' : '') + '" aria-pressed="' + (who === w[0]) + '">' + esc(w[1]) + '</button>'; }).join('') + '</div>' +
         '<label class="lab">Пароль</label><input class="inp" data-pw type="password" autocomplete="current-password" placeholder="Пароль из листа «Настройки»">' +
         '<div class="mut sm" style="margin-top:8px">Пароль запоминается на этом устройстве. Расчёты тоже будут сохраняться в таблицу — их видно на телефоне и компьютере.</div>') +
       '<div class="errt" data-e></div>' + bookHtml + '</div>' +
@@ -3623,18 +3629,26 @@
     var out = $('[data-out]', s.el); if (out) out.onclick = function () { S.pass = ''; ls(LS.pass, null); S.prices = null; S.idx = []; S.byKey = {}; ls(LS.prices, null); idbSet('prices', 'null'); S.pst = 'off'; S.sync = 'local'; paintPst(); s.close(); toast('Вы вышли'); if (S.cur) view(S.cur, true); else home(true); };
     var ok = $('[data-ok]', s.el);
     if (ok) {
+      $$('[data-w]', s.el).forEach(function (b) {
+        b.onclick = function () {
+          who = b.getAttribute('data-w');
+          $$('[data-w]', s.el).forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+          $('[data-e]', s.el).textContent = ''; pw.value = ''; pw.focus();
+        };
+      });
       var pw = $('[data-pw]', s.el); setTimeout(function () { (pw || ok).focus(); }, 80);
       var go2 = function () {
         var ai = $('[data-api]', s.el), e = $('[data-e]', s.el);
         if (ai) { var u = ai.value.trim(); if (!/^https:\/\/script\.google\.com\//.test(u)) { e.textContent = 'Адрес должен начинаться с https://script.google.com/'; return; } S.api = u; ls(LS.api, u); }
         if (!S.api) { e.textContent = 'Нет адреса скрипта'; return; }
         S.pass = pw.value.trim(); if (!S.pass) { e.textContent = 'Введите пароль'; return; }
+        S.who = who;
         ok.disabled = true; ok.innerHTML = '<span class="ld"></span>Проверяю';
         api('prices').then(function () {
-          ls(LS.pass, S.pass); s.close(); toast('Подключено'); loadPrices(); pull();
+          ls(LS.pass, S.pass); ls(LS.who, S.who || null); s.close(); toast(S.who === 'ai' ? 'Вы вошли как ИИ Агент' : 'Подключено'); loadPrices(); pull();
         }).catch(function (x) {
           ok.disabled = false; ok.textContent = 'Подключить'; if (x.message !== 'pass') { S.pass = ''; paintPst(); }
-          e.textContent = x.message === 'pass' ? 'Пароль не подошёл' : /Неизвестная команда/.test(x.message) ? OLD_SCRIPT :
+          e.textContent = x.message === 'pass' ? (who === 'ai' ? 'Пароль не подошёл. Пароль ИИ Агента — в таблице «Контракты ФД», лист «Настройки», строка «Пароль для ИИ Агента».' : 'Пароль не подошёл') : /Неизвестная команда/.test(x.message) ? OLD_SCRIPT :
             /Failed to fetch|NetworkError|Load failed|JSON|Unexpected token/i.test(x.message) ? 'Не удалось связаться со скриптом. Проверьте адрес и интернет.' : 'Скрипт ответил ошибкой: ' + x.message;
         });
       };
@@ -4593,7 +4607,7 @@
     S.api = String(window.FDC_API || '').trim(); if (!/^https:\/\//.test(S.api)) S.api = ls(LS.api);
     /* старый адрес скрипта (Code.gs v1, другой проект) → новый (18.11.2026) */
     if (MOVED[S.api]) S.api = MOVED[S.api];
-    S.pass = ls(LS.pass);
+    S.pass = ls(LS.pass); S.who = ls(LS.who) === 'ai' ? 'ai' : '';
     S.sec = ls('fdc-sec') === 'nf' ? 'nf' : '';
     S.sort = ls('fdc-sort') || 'dl'; if (!SORTS.some(function (x) { return x[0] === S.sort; })) S.sort = 'dl';
     S.lsort = ls('fdc-lsort') || 'doc'; if (!LSORTS.some(function (x) { return x[0] === S.lsort; })) S.lsort = 'doc';
