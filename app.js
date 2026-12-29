@@ -5,7 +5,7 @@
  * и в листе «Калькулятор» той же таблицы (clist / cput / cdel), чтобы были одинаковыми на всех устройствах. */
 (function () {
   'use strict';
-  var VER = 72;
+  var VER = 73;
   var LS = { api: 'fdc-api', pass: 'fdc-pass', who: 'fdc-who', db: 'fdc-calc-v1', old: 'fdc-tenders-v1', prices: 'fdc-prices-v1', map: 'fdc-match-v1', book: 'fdc-book-v1', hist: 'fdc-hist-v1' };
   var S = {
     api: '', pass: '', db: {}, map: {}, book: {}, hist: [], page: 'home', prices: null, idx: [], pst: 'off', perr: '', sync: 'local',
@@ -3481,8 +3481,11 @@
     Object.keys(S.db).forEach(function (k) {
       var d = S.db[k], dl = deadline(d.deadline);
       if (!dl || dl.left > -2 * 864e5 || KEEP_ST[d.status] || d.kept) return;
+      /* (VER 73) с итогом торгов («Проиграли», снижение победителя) — ещё сутки после последней правки, чтобы успеть всё вписать */
+      var oa = d.out && d.out.at ? Date.parse(d.out.at) : NaN; if (oa && Date.now() - oa < 864e5) return;
       delete S.db[k]; S.gone = S.gone || {}; S.gone[k] = 1; zipDrop(k); gone.push(k);
-      if (connected() && S.sync !== 'off') api('cdel', { id: k }).catch(function () { /* пусто */ });
+      /* (VER 73) итог сначала дописываем в таблицу: cdel кладёт в архив то, что лежит в таблице, иначе итог терялся */
+      if (connected() && S.sync !== 'off') (d.out ? api('cput', { id: k, data: JSON.stringify(d) }) : Promise.resolve()).then(function () { return api('cdel', { id: k }); }).catch(function () { /* пусто */ });
     });
     if (!gone.length) return 0;
     saveLocal();
