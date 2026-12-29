@@ -9,7 +9,7 @@
  * Все ключи и пароль лежат в листе «Настройки» этой таблицы — в коде их нет.
  * Обновлять код можно целиком: настройки и контракты при этом не теряются.
  */
-const CODE_VER = 16;
+const CODE_VER = 17;
 
 const SH_SET = 'Настройки';
 const SH_CON = 'Контракты';
@@ -27,6 +27,7 @@ const SETTINGS = [
   ['maxToken', 'Ключ бота Макс', '', 'Выдаёт @MasterBot в Максе'],
   ['aiKey', 'Ключ ИИ (Claude)', '', 'Берётся на console.anthropic.com → API Keys'],
   ['pass', 'Пароль для страницы', '', 'Его вводят на frudom.ru/contracts'],
+  ['passAi', 'Пароль для ИИ Агента', '', 'Вход «ИИ Агент» на frudom.ru/contracts. Пусто — вход выключен'],
   ['docsUrl', 'Ссылка на таблицу «Документы ФД»', '', 'Оттуда берутся закупочные цены'],
   ['tax', 'Налог с выручки, %', '8', ''],
   ['model', 'Модель ИИ', 'claude-sonnet-5-5', 'Менять не нужно'],
@@ -1117,7 +1118,9 @@ function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).set
 function api_(p) {
   try {
     const c = cfg_();
-    if (!c.pass || String(p.pass || '') !== String(c.pass)) { Utilities.sleep(700); return { ok: false, err: 'pass' }; }
+    /* у каждого профиля свой пароль: who = 'ai' — «ИИ Агент», иначе основной; пустой пароль — вход закрыт */
+    const need = p.who === 'ai' ? c.passAi : c.pass;
+    if (!need || String(p.pass || '') !== String(need)) { Utilities.sleep(700); return { ok: false, err: 'pass' }; }
     switch (p.a) {
       case 'list': return { ok: true, ver: CODE_VER, rows: list_(), state: state_() };
       case 'get': return get_(p.id);
